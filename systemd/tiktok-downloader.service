@@ -1,0 +1,11 @@
+[Unit]
+Description=TikTok Curator - Downloader (descarga vídeos aprobados)
+After=network.target
+
+[Service]
+Type=oneshot
+User=piju
+WorkingDirectory=/home/piju/Scraper-TikTok
+ExecStart=/home/piju/Scraper-TikTok/run_downloader.sh
+StandardOutput=journal
+StandardError=journal

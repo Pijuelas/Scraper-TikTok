@@ -1,0 +1,4 @@
+Aquí se guardan los vídeos descargados por Downloader.py, organizados en
+una subcarpeta por cada Data/<Keyword>.json (p.ej. Videos/Agustin51/).
+Se crean solas la primera vez que corre el Downloader — esta carpeta
+puede quedar vacía en la instalación limpia.

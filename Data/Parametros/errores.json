@@ -1,0 +1,129 @@
+{
+  "errores": [
+    {
+      "patron": "No se encontró archivo MP4",
+      "mensaje": "📥 El video no se ha descargado correctamente. El archivo MP4 no existe en la carpeta.",
+      "solucion": "Ejecuta Downloader.py para descargar el video."
+    },
+    {
+      "patron": "Archivo MP4 no encontrado",
+      "mensaje": "📥 El video no se ha descargado correctamente. El archivo MP4 no existe en la carpeta.",
+      "solucion": "Ejecuta Downloader.py para descargar el video."
+    },
+    {
+      "patron": "Timeout",
+      "mensaje": "⏰ YouTube está tardando demasiado en responder. Puede ser un problema de conexión o que el video es muy pesado.",
+      "solucion": "Reintenta la subida. Si persiste, verifica tu conexión a internet."
+    },
+    {
+      "patron": "No se pudo obtener la URL",
+      "mensaje": "🔗 YouTube no generó el enlace del video. La subida puede haber fallado en el último paso.",
+      "solucion": "Verifica manualmente en YouTube Studio si el video se subió."
+    },
+    {
+      "patron": "no está descargado",
+      "mensaje": "📥 El video no está disponible en la carpeta de descargas.",
+      "solucion": "Ejecuta Downloader.py para descargar los videos pendientes."
+    },
+    {
+      "patron": "ya está subido",
+      "mensaje": "✅ Este video ya fue subido a YouTube anteriormente.",
+      "solucion": "No requiere acción. El video ya está en YouTube."
+    },
+    {
+      "patron": "status no es 'approved'",
+      "mensaje": "⏳ El video está pendiente de aprobación en el sistema.",
+      "solucion": "Revisa el archivo JSON y cambia el status a 'approved' cuando esté listo."
+    },
+    {
+      "patron": "ventana llena",
+      "mensaje": "📅 El calendario de subidas está completo. Has alcanzado el límite de 2 semanas de programación.",
+      "solucion": "Espera a que pasen algunos días o amplía la ventana en la configuración."
+    },
+    {
+      "patron": "Sesión caducada",
+      "mensaje": "🔐 La sesión de YouTube ha expirado. Necesitas volver a iniciar sesión.",
+      "solucion": "Ejecuta: python subir_youtube.py --login"
+    },
+    {
+      "patron": "Chrome no encontrado",
+      "mensaje": "🌐 No se encontró Chrome/Chromium instalado en el sistema.",
+      "solucion": "Instala Google Chrome o Chromium y vuelve a intentarlo."
+    },
+    {
+      "patron": "playwright",
+      "mensaje": "🎭 Error con Playwright. La automatización del navegador falló.",
+      "solucion": "Verifica que Playwright está instalado: playwright install chromium"
+    },
+    {
+      "patron": "Connection refused",
+      "mensaje": "🔌 No se pudo conectar con el navegador. Asegúrate de que Chrome está cerrado.",
+      "solucion": "Cierra todas las ventanas de Chrome y vuelve a intentarlo."
+    },
+    {
+      "patron": "Sin cookies",
+      "mensaje": "🔑 El scraper no tiene cookies guardadas de TikTok, no puede autenticarse.",
+      "solucion": "Ejecuta: python Scraper.py --login"
+    },
+    {
+      "patron": "sin sesión activa",
+      "mensaje": "🔐 Las cookies de TikTok existen pero la sesión no está activa (puede haber caducado).",
+      "solucion": "Ejecuta: python Scraper.py --login"
+    },
+    {
+      "patron": "No se pudo cargar la búsqueda",
+      "mensaje": "🌐 TikTok no respondió al cargar la búsqueda (timeout o bloqueo temporal).",
+      "solucion": "Se reintentará en la próxima ronda. Si persiste, revisa la sesión: python Scraper.py --check-login"
+    },
+    {
+      "patron": "Sin resultados",
+      "mensaje": "🔍 El scraper no encontró ningún vídeo para esta búsqueda.",
+      "solucion": "Si ocurre repetidamente con la misma keyword, revisa la sesión: python Scraper.py --login"
+    },
+    {
+      "patron": "No se encontró ningún archivo JSON en Data",
+      "mensaje": "📂 El downloader no encontró ningún archivo JSON en Data/, no hay vídeos candidatos.",
+      "solucion": "Ejecuta primero el Scraper para generar vídeos, o revisa que Data/ no se haya movido."
+    },
+    {
+      "patron": "private",
+      "mensaje": "🔒 El vídeo es privado y no se puede descargar de TikTok.",
+      "solucion": "Márcalo como rechazado en la web de curación; no se podrá recuperar."
+    },
+    {
+      "patron": "unavailable",
+      "mensaje": "🚫 El vídeo ya no está disponible en TikTok (borrado o restringido).",
+      "solucion": "Márcalo como rechazado en la web de curación."
+    },
+    {
+      "patron": "not available",
+      "mensaje": "🚫 El vídeo ya no está disponible en TikTok (borrado o restringido).",
+      "solucion": "Márcalo como rechazado en la web de curación."
+    },
+    {
+      "patron": "Unable to download webpage",
+      "mensaje": "🌐 yt-dlp no pudo contactar con TikTok para descargar el vídeo.",
+      "solucion": "Puede ser un bloqueo temporal o un problema de red. Se reintentará en la próxima ronda."
+    },
+    {
+      "patron": "yt-dlp",
+      "mensaje": "⬇️ yt-dlp no pudo descargar el vídeo.",
+      "solucion": "Revisa manualmente la URL del vídeo en TikTok."
+    },
+    {
+      "patron": "cookies",
+      "mensaje": "🍪 Problema con las cookies de autenticación.",
+      "solucion": "Ejecuta: python subir_youtube.py --login"
+    },
+    {
+      "patron": "JSON",
+      "mensaje": "📄 Error al leer el archivo JSON. Puede estar corrupto o tener formato incorrecto.",
+      "solucion": "Verifica que el JSON tiene el formato correcto."
+    },
+    {
+      "patron": "defecto",
+      "mensaje": "⚠️ Error desconocido: {error}",
+      "solucion": "Revisa los logs del proceso correspondiente (journalctl -u tiktok-scraper/downloader/uploader.service) para más detalles."
+    }
+  ]
+}

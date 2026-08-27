@@ -1,0 +1,240 @@
+"""
+server.py — Servidor local para TikCurator
+Expone los JSON de la carpeta Data/ vía HTTP y sirve la web estática.
+
+Uso:
+    python server.py              # puerto 8080 por defecto
+    python server.py --port 9000  # puerto personalizado
+
+Luego abre en el navegador:
+    http://localhost:8080          (mismo equipo)
+    http://192.168.1.X:8080        (otro equipo en la red local)
+"""
+
+import argparse
+import json
+import os
+import shutil
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+# ── Rutas ──────────────────────────────────────────────────────────────────
+BASE_DIR  = Path(__file__).parent
+DATA_DIR  = BASE_DIR / "Data"
+WEB_FILE  = BASE_DIR / "tiktok-curator.html"
+
+DATA_DIR.mkdir(exist_ok=True)
+
+
+def safe_path(filename: str) -> Path | None:
+    """Valida que el archivo esté dentro de Data/ y sea un .json seguro."""
+    name = Path(unquote(filename)).name   # strip any path traversal
+    if not name.endswith(".json") or ".." in name or "/" in name or "\\" in name:
+        return None
+    return DATA_DIR / name
+
+
+class Handler(BaseHTTPRequestHandler):
+
+    def log_message(self, fmt, *args):
+        # Log limpio sin spam de requests estáticos
+        if not any(x in args[0] for x in ("favicon", ".css", ".js", ".png")):
+            print(f"  {self.address_string()}  {args[0]}")
+
+    def send_json(self, code: int, data):
+        body = json.dumps(data, ensure_ascii=False, indent=2).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", len(body))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_error_json(self, code: int, msg: str):
+        self.send_json(code, {"error": msg})
+
+    def do_OPTIONS(self):
+        self.send_response(200)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        path   = parsed.path.rstrip("/") or "/"
+
+        # ── Servir la web ──────────────────────────────────────────────────
+        if path in ("/", "/index.html", "/tiktok-curator.html"):
+            if not WEB_FILE.exists():
+                self.send_error_json(404, f"No se encontró {WEB_FILE.name}")
+                return
+            body = WEB_FILE.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", len(body))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        # ── API: listar archivos ───────────────────────────────────────────
+        if path == "/api/files":
+            files = []
+            for f in sorted(DATA_DIR.glob("*.json")):
+                stat = f.stat()
+                files.append({
+                    "name":     f.name,
+                    "size":     stat.st_size,
+                    "modified": datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M"),
+                })
+            self.send_json(200, files)
+            return
+
+        # ── API: leer un archivo ───────────────────────────────────────────
+        if path.startswith("/api/files/"):
+            filename = path[len("/api/files/"):]
+            fpath    = safe_path(filename)
+            if fpath is None:
+                self.send_error_json(400, "Nombre de archivo no válido")
+                return
+            if not fpath.exists():
+                self.send_error_json(404, f"Archivo no encontrado: {filename}")
+                return
+            body = fpath.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", len(body))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        self.send_error_json(404, f"Ruta no encontrada: {path}")
+
+    def do_PUT(self):
+        parsed = urlparse(self.path)
+        path   = parsed.path
+
+        # ── API: guardar / sobreescribir un archivo ────────────────────────
+        if path.startswith("/api/files/"):
+            filename = path[len("/api/files/"):]
+            fpath    = safe_path(filename)
+            if fpath is None:
+                self.send_error_json(400, "Nombre de archivo no válido")
+                return
+
+            length  = int(self.headers.get("Content-Length", 0))
+            body    = self.rfile.read(length)
+
+            # Validar que es JSON válido antes de sobreescribir
+            try:
+                json.loads(body)
+            except json.JSONDecodeError as e:
+                self.send_error_json(400, f"JSON inválido: {e}")
+                return
+
+            # Backup automático antes de sobreescribir
+            if fpath.exists():
+                ts     = datetime.now().strftime("%Y%m%d_%H%M%S")
+                backup = DATA_DIR / "backups" / f"{fpath.stem}_backup_{ts}.json"
+                backup.parent.mkdir(exist_ok=True)
+                shutil.copy2(fpath, backup)
+
+            fpath.write_bytes(body)
+            print(f"  💾 Guardado: {fpath.name}  ({len(body):,} bytes)")
+            self.send_json(200, {"ok": True, "file": filename, "bytes": len(body)})
+            return
+
+        self.send_error_json(404, "Ruta no encontrada")
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        path   = parsed.path
+
+        # ── API: crear un archivo nuevo ────────────────────────────────────
+        if path == "/api/files":
+            length = int(self.headers.get("Content-Length", 0))
+            body   = self.rfile.read(length)
+            try:
+                req = json.loads(body)
+            except Exception:
+                self.send_error_json(400, "Body JSON inválido")
+                return
+
+            filename = req.get("name", "").strip()
+            if not filename:
+                self.send_error_json(400, "Falta el campo 'name'")
+                return
+            if not filename.endswith(".json"):
+                filename += ".json"
+
+            fpath = safe_path(filename)
+            if fpath is None:
+                self.send_error_json(400, "Nombre de archivo no válido")
+                return
+            if fpath.exists():
+                self.send_error_json(409, f"Ya existe: {filename}")
+                return
+
+            # Archivo vacío con estructura base
+            initial = {"_tags": [{"name": "Upload Automatico", "color": "#22D17A"}], "videos": []}
+            fpath.write_text(json.dumps(initial, indent=2), encoding="utf-8")
+            print(f"  ✨ Creado: {fpath.name}")
+            self.send_json(201, {"ok": True, "file": filename})
+            return
+
+        self.send_error_json(404, "Ruta no encontrada")
+
+    def do_DELETE(self):
+        parsed = urlparse(self.path)
+        path   = parsed.path
+
+        if path.startswith("/api/files/"):
+            filename = path[len("/api/files/"):]
+            fpath    = safe_path(filename)
+            if fpath is None or not fpath.exists():
+                self.send_error_json(404, "Archivo no encontrado")
+                return
+            # Mover a backups en vez de borrar definitivamente
+            ts     = datetime.now().strftime("%Y%m%d_%H%M%S")
+            backup = DATA_DIR / "backups" / f"{fpath.stem}_deleted_{ts}.json"
+            backup.parent.mkdir(exist_ok=True)
+            shutil.move(str(fpath), backup)
+            print(f"  🗑  Eliminado (backup en backups/): {fpath.name}")
+            self.send_json(200, {"ok": True})
+            return
+
+        self.send_error_json(404, "Ruta no encontrada")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Servidor local TikCurator")
+    parser.add_argument("--port", "-p", type=int, default=8080)
+    parser.add_argument("--host", default="0.0.0.0",
+                        help="0.0.0.0 = accesible desde la red local")
+    args = parser.parse_args()
+
+    server = HTTPServer((args.host, args.port), Handler)
+
+    print("\n" + "═" * 52)
+    print("  TikCurator — Servidor local")
+    print("═" * 52)
+    print(f"  Archivos JSON:  {DATA_DIR.resolve()}")
+    print(f"  Web:            {WEB_FILE.resolve()}")
+    print()
+    print(f"  Acceso local:   http://localhost:{args.port}")
+    print(f"  Acceso red:     http://<IP-de-este-equipo>:{args.port}")
+    print()
+    print("  Ctrl+C para detener")
+    print("═" * 52 + "\n")
+
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n  Servidor detenido.")
+
+
+if __name__ == "__main__":
+    main()

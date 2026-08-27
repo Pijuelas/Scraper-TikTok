@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTok Curator</title>
+<style>
+:root {
+  --bg:#0D0D0F; --surface:#131316; --card:#1A1A1F; --border:rgba(255,255,255,0.07);
+  --border-strong:rgba(255,255,255,0.14); --text:#F0EEF5; --text-muted:#8A8899;
+  --text-faint:#4A4A5A; --accent:#FF2D55; --accent-dim:rgba(255,45,85,0.15);
+  --cyan:#00F2EA; --green:#22D17A; --green-dim:rgba(34,209,122,0.14);
+  --red:#FF4D4D; --red-dim:rgba(255,77,77,0.14);
+  --amber:#FFB830; --amber-dim:rgba(255,184,48,0.14); --purple:#A855F7;
+  --radius:12px; --radius-sm:7px;
+  --font-mono:'JetBrains Mono','Fira Code','Consolas',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,'Inter','Segoe UI',sans-serif;font-size:14px;line-height:1.5;min-height:100vh;}
+
+/* HEADER */
+header{position:sticky;top:0;z-index:100;background:rgba(13,13,15,0.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.logo{display:flex;align-items:center;gap:8px;}
+.logo-icon{width:26px;height:26px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;}
+.logo-icon svg{width:14px;height:14px;fill:white;}
+.logo-text{font-size:14px;font-weight:700;letter-spacing:-0.3px;}
+.logo-text span{color:var(--accent);}
+.hdiv{width:1px;height:16px;background:var(--border-strong);}
+.stats-pills{display:flex;gap:5px;}
+.stat-pill{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2px 9px;font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:4px;}
+.stat-pill .dot{width:5px;height:5px;border-radius:50%;}
+.header-actions{display:flex;gap:6px;align-items:center;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:500;cursor:pointer;border:none;transition:all 0.15s;text-decoration:none;}
+.btn:active{transform:scale(0.97);}
+.btn-ghost{background:transparent;color:var(--text-muted);border:1px solid var(--border);}
+.btn-ghost:hover{background:var(--surface);color:var(--text);border-color:var(--border-strong);}
+.btn-primary{background:var(--accent);color:white;}
+.btn-primary:hover{background:#e0204a;}
+.btn-success{background:var(--green-dim);color:var(--green);border:1px solid rgba(34,209,122,0.25);}
+.btn-success:hover{background:rgba(34,209,122,0.22);}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,77,77,0.25);}
+.btn-danger:hover{background:rgba(255,77,77,0.22);}
+.btn-amber{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(255,184,48,0.25);}
+.btn-amber:hover{background:rgba(255,184,48,0.22);}
+.btn svg{width:13px;height:13px;}
+
+/* LAYOUT */
+.app-layout{display:flex;min-height:calc(100vh - 52px);}
+
+/* SIDEBAR */
+aside{width:240px;min-width:240px;background:var(--surface);border-right:1px solid var(--border);padding:14px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto;}
+.sidebar-section{margin-top:12px;}
+.sidebar-label{font-size:10px;font-weight:700;letter-spacing:0.9px;text-transform:uppercase;color:var(--text-faint);padding:0 6px;margin-bottom:5px;display:flex;align-items:center;justify-content:space-between;}
+.sidebar-label button{font-size:10px;background:none;border:none;color:var(--text-faint);cursor:pointer;padding:0;}
+.sidebar-label button:hover{color:var(--cyan);}
+.nav-item{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:var(--radius-sm);cursor:pointer;transition:background 0.12s;border:none;background:none;color:var(--text-muted);width:100%;text-align:left;font-size:12px;gap:6px;}
+.nav-item:hover{background:var(--card);color:var(--text);}
+.nav-item.active{background:var(--accent-dim);color:var(--accent);}
+.nav-item-left{display:flex;align-items:center;gap:6px;}
+.nav-item svg{width:13px;height:13px;}
+.nav-count{font-size:10px;font-family:var(--font-mono);background:rgba(255,255,255,0.07);padding:1px 5px;border-radius:8px;min-width:20px;text-align:center;}
+.nav-item.active .nav-count{background:rgba(255,45,85,0.2);color:var(--accent);}
+.filter-row{display:flex;flex-direction:column;gap:5px;padding:0 2px;}
+.filter-label{font-size:11px;color:var(--text-muted);margin-bottom:1px;}
+.filter-select,.filter-input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 8px;color:var(--text);font-size:12px;outline:none;cursor:pointer;transition:border 0.15s;}
+.filter-select:focus,.filter-input:focus{border-color:var(--border-strong);}
+.filter-input{cursor:text;}
+.filter-input::placeholder{color:var(--text-faint);}
+.search-wrap{position:relative;}
+.search-icon{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--text-faint);width:13px;height:13px;}
+.search-input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 8px 6px 28px;color:var(--text);font-size:12px;outline:none;transition:border 0.15s;}
+.search-input::placeholder{color:var(--text-faint);}
+.search-input:focus{border-color:var(--border-strong);}
+
+/* SORT BAR */
+.sort-bar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px;}
+.sort-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:20px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);transition:all 0.12s;white-space:nowrap;}
+.sort-chip:hover{border-color:var(--border-strong);color:var(--text);}
+.sort-chip.active{background:var(--accent-dim);border-color:rgba(255,45,85,0.4);color:var(--accent);}
+.sort-chip svg{width:11px;height:11px;}
+.sort-dir{width:18px;height:18px;background:var(--card);border:1px solid var(--border);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.12s;flex-shrink:0;}
+.sort-dir:hover{background:var(--surface);border-color:var(--border-strong);}
+.sort-dir svg{width:11px;height:11px;color:var(--text-muted);}
+
+/* GROUP HEADERS */
+.group-header{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:6px 0 4px;margin-top:4px;}
+.group-badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;font-family:var(--font-mono);white-space:nowrap;}
+.group-line{flex:1;height:1px;background:var(--border);}
+.group-stats{font-size:11px;color:var(--text-faint);font-family:var(--font-mono);white-space:nowrap;}
+
+/* MAIN */
+main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
+.main-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap;}
+.toolbar-left{display:flex;align-items:center;gap:8px;}
+.page-title{font-size:15px;font-weight:600;letter-spacing:-0.2px;}
+.results-count{font-size:12px;color:var(--text-muted);font-family:var(--font-mono);}
+
+/* GRID */
+.video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;}
+.video-grid.list-view{grid-template-columns:1fr;}
+
+/* ── CARD ANIMATIONS ── */
+.video-card{
+  background:var(--card);border-radius:var(--radius);border:1px solid var(--border);
+  overflow:hidden;transition:border-color 0.2s,transform 0.15s,opacity 0.3s;
+  position:relative;display:flex;flex-direction:column;
+}
+.video-card:hover{border-color:var(--border-strong);transform:translateY(-1px);}
+.video-card.status-approved{border-left:3px solid var(--green);}
+.video-card.status-rejected{border-left:3px solid var(--red);opacity:0.5;}
+.video-card.status-pending{border-left:3px solid var(--text-faint);}
+
+/* Animación al rechazar: fade + slide down */
+@keyframes rejectOut{
+  0%  {opacity:1;transform:scale(1);}
+  40% {opacity:0.3;transform:scale(0.97) translateY(6px);}
+  100%{opacity:0.5;transform:scale(1) translateY(0);}
+}
+.video-card.rejecting{animation:rejectOut 0.4s ease forwards;}
+
+/* Rank badge */
+.rank-badge{position:absolute;top:8px;left:8px;z-index:5;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;font-family:var(--font-mono);}
+.rank-1{background:#FFB830;color:#000;}
+.rank-2{background:#C0C0C0;color:#000;}
+.rank-3{background:#CD7F32;color:#fff;}
+.rank-other{background:rgba(0,0,0,0.55);color:var(--text-muted);}
+
+/* ── EMBED (always iframe, no thumbnail step) ── */
+.embed-container{
+  position:relative;
+  aspect-ratio:9/16;
+  max-height:380px;
+  background:#000;
+  overflow:hidden;
+  flex-shrink:0;
+}
+.embed-container iframe{
+  width:100%;height:100%;border:none;display:block;
+}
+/* skeleton shimmer while iframe loads */
+.embed-container::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,#1a1a1f 25%,#222228 50%,#1a1a1f 75%);
+  background-size:200% 100%;
+  animation:shimmer 1.5s infinite;
+  pointer-events:none;
+  z-index:1;
+  transition:opacity 0.3s;
+}
+.embed-container.loaded::before{opacity:0;pointer-events:none;}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+.status-badge{position:absolute;top:8px;right:8px;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;z-index:2;}
+.badge-pending{background:rgba(0,0,0,0.6);color:var(--text-muted);}
+.badge-approved{background:rgba(34,209,122,0.2);color:var(--green);border:1px solid rgba(34,209,122,0.3);}
+.badge-rejected{background:rgba(255,77,77,0.2);color:var(--red);border:1px solid rgba(255,77,77,0.3);}
+
+/* METRIC PANEL */
+.metric-panel{padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px;}
+.metric-big-row{display:flex;gap:8px;}
+.metric-big{flex:1;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0;}
+.metric-big-value{font-size:18px;font-weight:800;font-family:var(--font-mono);line-height:1;letter-spacing:-0.5px;}
+.metric-big-label{font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:0.5px;display:flex;align-items:center;gap:3px;}
+.metric-big-label svg{width:10px;height:10px;}
+.metric-big.views .metric-big-value{color:var(--cyan);}
+.metric-big.likes .metric-big-value{color:var(--accent);}
+.bar-wrap{height:3px;background:rgba(255,255,255,0.07);border-radius:2px;overflow:hidden;margin-top:4px;}
+.bar-fill{height:100%;border-radius:2px;transition:width 0.4s;}
+.metric-big.views .bar-fill{background:var(--cyan);}
+.metric-big.likes .bar-fill{background:var(--accent);}
+.metric-secondary{display:flex;gap:6px;flex-wrap:wrap;}
+.metric-sm{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-muted);font-family:var(--font-mono);}
+.metric-sm svg{width:11px;height:11px;}
+.eng-row{display:flex;align-items:center;gap:6px;}
+.eng-badge{display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700;font-family:var(--font-mono);}
+.eng-low{background:rgba(138,136,153,0.12);color:var(--text-muted);}
+.eng-med{background:rgba(255,184,48,0.15);color:var(--amber);}
+.eng-high{background:rgba(255,45,85,0.15);color:var(--accent);}
+.eng-viral{background:rgba(168,85,247,0.2);color:var(--purple);}
+.eng-label{font-size:10px;color:var(--text-faint);}
+.score-row{display:flex;align-items:center;gap:6px;}
+.score-label{font-size:10px;color:var(--text-faint);white-space:nowrap;min-width:64px;}
+.score-bar-wrap{flex:1;height:4px;background:rgba(255,255,255,0.07);border-radius:3px;overflow:hidden;}
+.score-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--cyan),var(--accent));transition:width 0.4s;}
+.score-value{font-size:10px;font-family:var(--font-mono);color:var(--text-muted);min-width:28px;text-align:right;}
+
+/* CARD BODY */
+.card-body{padding:10px 12px 8px;flex:1;display:flex;flex-direction:column;gap:7px;}
+.creator-row{display:flex;align-items:center;gap:6px;}
+.creator-avatar{width:20px;height:20px;background:var(--accent-dim);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--accent);flex-shrink:0;}
+.creator-name{font-size:11px;color:var(--cyan);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pub-date{font-size:10px;color:var(--text-faint);font-family:var(--font-mono);margin-left:auto;}
+.card-title{font-size:12px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.card-desc{font-size:11px;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;}
+.notes-area{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 8px;font-size:11px;color:var(--text-muted);resize:none;outline:none;width:100%;font-family:inherit;transition:border 0.15s;min-height:44px;}
+.notes-area:focus{border-color:var(--border-strong);color:var(--text);}
+.notes-area::placeholder{color:var(--text-faint);}
+
+/* CARD ACTIONS */
+.card-actions{display:flex;gap:5px;padding:8px 12px 10px;border-top:1px solid var(--border);flex-wrap:wrap;}
+.card-actions .btn{flex:1;justify-content:center;padding:5px 6px;font-size:11px;min-width:60px;}
+.btn-link{background:none;border:none;padding:0;color:var(--text-faint);cursor:pointer;font-size:10px;display:flex;align-items:center;gap:2px;text-decoration:none;transition:color 0.15s;}
+.btn-link:hover{color:var(--cyan);}
+.btn-link svg{width:11px;height:11px;}
+
+/* LIST VIEW */
+.video-grid.list-view .video-card{flex-direction:row;height:130px;max-height:130px;}
+.video-grid.list-view .embed-container{width:73px;min-width:73px;aspect-ratio:auto;max-height:none;height:100%;}
+.video-grid.list-view .metric-panel{flex-direction:row;align-items:center;gap:10px;padding:6px 10px;border-bottom:none;border-right:1px solid var(--border);flex-shrink:0;width:200px;}
+.video-grid.list-view .metric-big-row{flex-direction:column;gap:4px;flex:none;}
+.video-grid.list-view .metric-big{padding:4px 7px;}
+.video-grid.list-view .metric-big-value{font-size:14px;}
+.video-grid.list-view .bar-wrap,.video-grid.list-view .metric-secondary,.video-grid.list-view .score-row{display:none;}
+.video-grid.list-view .eng-row{margin-top:2px;}
+.video-grid.list-view .card-body{gap:3px;padding:7px 10px 5px;overflow:hidden;flex:1;}
+.video-grid.list-view .card-desc,.video-grid.list-view .notes-area{display:none;}
+.video-grid.list-view .card-actions{flex-direction:column;min-width:96px;justify-content:center;padding:8px;border-top:none;border-left:1px solid var(--border);}
+.video-grid.list-view .card-actions .btn{flex:none;width:100%;}
+.video-grid.list-view .rank-badge{left:auto;right:4px;top:4px;width:20px;height:20px;font-size:9px;}
+
+/* EMPTY */
+.empty-state{text-align:center;padding:60px 24px;grid-column:1/-1;}
+.empty-icon{width:50px;height:50px;background:var(--card);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;}
+.empty-icon svg{width:22px;height:22px;color:var(--text-faint);}
+.empty-state h3{font-size:15px;margin-bottom:4px;font-weight:500;}
+.empty-state p{color:var(--text-muted);font-size:12px;}
+
+/* ACTIVE FILTER TAGS */
+.active-filters{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;}
+.filter-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;background:var(--accent-dim);border:1px solid rgba(255,45,85,0.25);border-radius:20px;font-size:11px;color:var(--accent);}
+.filter-tag button{background:none;border:none;cursor:pointer;color:var(--accent);padding:0;line-height:1;font-size:13px;margin-left:1px;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity 0.2s;backdrop-filter:blur(4px);}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--card);border:1px solid var(--border-strong);border-radius:var(--radius);width:100%;max-width:460px;padding:20px;position:relative;}
+.modal h2{font-size:15px;font-weight:600;margin-bottom:14px;}
+.modal-close{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--text-muted);cursor:pointer;padding:3px;}
+.modal-close:hover{color:var(--text);}
+.modal-close svg{width:16px;height:16px;}
+.export-option{display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:border-color 0.15s;margin-bottom:8px;}
+.export-option:hover{border-color:var(--border-strong);}
+.export-icon{width:32px;height:32px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.export-icon svg{width:16px;height:16px;}
+.export-icon.json{background:rgba(255,184,48,0.15);color:var(--amber);}
+.export-icon.csv{background:rgba(34,209,122,0.15);color:var(--green);}
+.export-info h4{font-size:12px;font-weight:500;}
+.export-info p{font-size:11px;color:var(--text-muted);margin-top:1px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--card);border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:10px 14px;font-size:12px;z-index:300;transform:translateY(60px);opacity:0;transition:all 0.22s;display:flex;align-items:center;gap:6px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.success{border-left:3px solid var(--green);}
+.toast.error{border-left:3px solid var(--red);}
+.toast.info{border-left:3px solid var(--cyan);}
+
+/* TAG SYSTEM */
+.tag-section{padding:0 12px 10px;display:flex;flex-direction:column;gap:6px;}
+.tag-pills{display:flex;flex-wrap:wrap;gap:4px;min-height:20px;}
+.tag-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all 0.12s;user-select:none;}
+.tag-pill:hover{filter:brightness(1.2);}
+.tag-pill .tag-x{font-size:12px;line-height:1;margin-left:1px;opacity:0.7;}
+.tag-pill .tag-x:hover{opacity:1;}
+.tag-pill.inactive{background:rgba(255,255,255,0.05);border-color:var(--border);color:var(--text-muted);}
+.tag-pill.inactive:hover{background:rgba(255,255,255,0.1);color:var(--text);}
+/* Tag manager panel */
+.tag-manager{padding:10px 12px;background:var(--surface);border-top:1px solid var(--border);}
+.tag-manager-label{font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--text-faint);margin-bottom:7px;display:flex;align-items:center;justify-content:space-between;}
+.tag-define-row{display:flex;gap:5px;margin-bottom:7px;}
+.tag-name-input{flex:1;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 8px;color:var(--text);font-size:12px;outline:none;}
+.tag-name-input:focus{border-color:var(--border-strong);}
+.tag-color-input{width:32px;height:28px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:2px;background:var(--card);cursor:pointer;}
+.global-tags-list{display:flex;flex-wrap:wrap;gap:4px;}
+.tag-filter-active{outline:2px solid white;outline-offset:1px;}
+
+@keyframes savePulse{0%,100%{box-shadow:0 0 0 0 rgba(34,209,122,0.4)}50%{box-shadow:0 0 0 6px rgba(34,209,122,0)}}
+.btn-save-active{border-color:rgba(34,209,122,0.5)!important;color:var(--green)!important;}
+.btn-save-dirty{animation:savePulse 2s infinite;}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:2px;}
+@media(max-width:700px){aside{display:none;}main{padding:12px;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <div class="logo">
+      <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.34 6.34 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V9.01a8.16 8.16 0 0 0 4.77 1.52V7.08a4.85 4.85 0 0 1-1-.39z"/></svg></div>
+      <span class="logo-text">Tik<span>Curator</span></span>
+    </div>
+    <div class="hdiv"></div>
+    <div class="stats-pills">
+      <span class="stat-pill"><span class="dot" style="background:var(--text-faint)"></span><span id="hTotal">0</span> total</span>
+      <span class="stat-pill"><span class="dot" style="background:var(--cyan)"></span><span id="hUnseen">0</span> nuevos</span>
+      <span class="stat-pill"><span class="dot" style="background:var(--green)"></span><span id="hApproved">0</span> aprob.</span>
+      <span class="stat-pill"><span class="dot" style="background:var(--accent)"></span><span id="hPending">0</span> pend.</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="document.getElementById('fileInput').click()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Cargar JSON
+    </button>
+    <input type="file" id="fileInput" accept=".json" style="display:none" onchange="loadFile(event)">
+    <button class="btn btn-ghost" onclick="openExportModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Exportar
+    </button>
+    <button class="btn btn-ghost" id="btnSave" onclick="saveToFile()" style="display:none" title="Guardar cambios en el archivo original">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      <span id="btnSaveLabel">Guardar</span>
+    </button>
+    <button class="btn btn-ghost" id="btnToggleSeen" onclick="toggleShowAll()" title="Alternar entre vídeos nuevos y todos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span id="toggleSeenLabel">Solo nuevos</span>
+    </button>
+    <button class="btn btn-primary" id="btnDemo" onclick="loadDemo()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>Demo
+    </button>
+  </div>
+</header>
+
+<div class="app-layout">
+<aside>
+  <div class="search-wrap">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input class="search-input" type="text" placeholder="Buscar vídeos..." id="searchInput" oninput="applyFilters()">
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Estado</div>
+    <button class="nav-item active" id="nav-all" onclick="setFilter('all')">
+      <span class="nav-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Todos</span>
+      <span class="nav-count" id="cnt-all">0</span>
+    </button>
+    <button class="nav-item" id="nav-pending" onclick="setFilter('pending')">
+      <span class="nav-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Pendientes</span>
+      <span class="nav-count" id="cnt-pending">0</span>
+    </button>
+    <button class="nav-item" id="nav-approved" onclick="setFilter('approved')">
+      <span class="nav-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Aprobados</span>
+      <span class="nav-count" id="cnt-approved">0</span>
+    </button>
+    <button class="nav-item" id="nav-rejected" onclick="setFilter('rejected')">
+      <span class="nav-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Rechazados</span>
+      <span class="nav-count" id="cnt-rejected">0</span>
+    </button>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Agrupación <button onclick="setGrouping('none')">Quitar</button></div>
+    <div class="filter-row">
+      <select class="filter-select" id="groupSelect" onchange="applyFilters()">
+        <option value="none">Sin agrupar</option>
+        <option value="top5">Top 5 por métrica</option>
+        <option value="top10pct">Top 10% / Resto</option>
+        <option value="top25pct">Top 25% / Medio / Bajo</option>
+        <option value="quartiles">Cuartiles (Q1–Q4)</option>
+        <option value="engagement_tier">Tier de engagement</option>
+        <option value="status">Por estado</option>
+      </select>
+    </div>
+    <div class="filter-row" style="margin-top:5px;">
+      <div class="filter-label">Métrica de agrupación</div>
+      <select class="filter-select" id="groupMetricSelect" onchange="applyFilters()">
+        <option value="viral_score">Score viral</option>
+        <option value="views">Visualizaciones</option>
+        <option value="likes">Likes</option>
+        <option value="engagement">Engagement %</option>
+      </select>
+    </div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Filtros numéricos <button onclick="resetNumericFilters()">Reset</button></div>
+    <div class="filter-row">
+      <div class="filter-label">Mín. visualizaciones</div>
+      <input class="filter-input" type="number" id="minViews" placeholder="ej: 100000" oninput="applyFilters()">
+    </div>
+    <div class="filter-row" style="margin-top:6px;">
+      <div class="filter-label">Mín. likes</div>
+      <input class="filter-input" type="number" id="minLikes" placeholder="ej: 5000" oninput="applyFilters()">
+    </div>
+    <div class="filter-row" style="margin-top:6px;">
+      <div class="filter-label">Mín. engagement %</div>
+      <input class="filter-input" type="number" id="minEngagement" placeholder="ej: 5" step="0.1" oninput="applyFilters()">
+    </div>
+    <div class="filter-row" style="margin-top:6px;">
+      <div class="filter-label">Mín. views para eng.</div>
+      <input class="filter-input" type="number" id="minViewsForEng" placeholder="ej: 50000" oninput="applyFilters()">
+    </div>
+  </div>
+  <div class="sidebar-section" style="margin-top:6px;">
+    <div class="sidebar-label">Filtrar por tag</div>
+    <div id="tagFilterChips" style="display:flex;flex-wrap:wrap;gap:4px;padding:0 2px;min-height:18px;">
+      <span style="font-size:10px;color:var(--text-faint)">Sin tags aún</span>
+    </div>
+  </div>
+
+  <div class="tag-manager">
+    <div class="tag-manager-label">
+      Gestionar tags
+    </div>
+    <div class="tag-define-row">
+      <input class="tag-name-input" id="newTagName" type="text" placeholder="Nombre del tag" maxlength="20"
+        onkeydown="if(event.key==='Enter')createGlobalTag()">
+      <input class="tag-color-input" id="newTagColor" type="color" value="#00F2EA" title="Color">
+      <button class="btn btn-ghost" style="padding:5px 10px;font-size:11px;" onclick="createGlobalTag()">+</button>
+    </div>
+    <div class="global-tags-list" id="globalTagsList">
+      <span style="font-size:10px;color:var(--text-faint)">Ningún tag creado aún</span>
+    </div>
+  </div>
+
+  <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--border);">
+    <div class="sidebar-label">Vista</div>
+    <div style="display:flex;gap:4px;padding:0 2px;">
+      <button class="btn btn-ghost" style="flex:1;justify-content:center;" id="gridViewBtn" onclick="setView('grid')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Grid
+      </button>
+      <button class="btn btn-ghost" style="flex:1;justify-content:center;" id="listViewBtn" onclick="setView('list')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/></svg>Lista
+      </button>
+    </div>
+  </div>
+</aside>
+
+<main>
+  <div class="main-toolbar">
+    <div class="toolbar-left">
+      <span class="page-title" id="pageTitle">Todos los vídeos</span>
+      <span class="results-count" id="resultsCount"></span>
+    </div>
+  </div>
+  <div class="sort-bar" id="sortBar">
+    <button class="sort-chip active" data-sort="viral_score" onclick="cycleSort('viral_score')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Score viral
+    </button>
+    <button class="sort-chip" data-sort="views" onclick="cycleSort('views')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Views
+    </button>
+    <button class="sort-chip" data-sort="likes" onclick="cycleSort('likes')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Likes
+    </button>
+    <button class="sort-chip" data-sort="engagement" onclick="cycleSort('engagement')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Eng. %
+    </button>
+    <button class="sort-chip" data-sort="shares" onclick="cycleSort('shares')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>Shares
+    </button>
+    <button class="sort-chip" data-sort="date" onclick="cycleSort('date')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Fecha
+    </button>
+    <div class="sort-dir" id="sortDirBtn" onclick="toggleSortDir()" title="Dirección">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="sortDirIcon"><polyline points="18 15 12 9 6 15"/></svg>
+    </div>
+  </div>
+  <div class="active-filters" id="activeTags"></div>
+  <div class="video-grid" id="videoGrid">
+    <div class="empty-state">
+      <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+      <h3>Sin vídeos cargados</h3>
+      <p>Carga tu archivo JSON o pulsa <strong>Demo</strong>.</p>
+    </div>
+  </div>
+</main>
+</div>
+
+<div class="modal-overlay" id="exportModal" onclick="if(event.target===this)closeExportModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeExportModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <h2>Exportar vídeos</h2>
+    <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:6px;">Nombre del archivo</label>
+    <input type="text" id="exportFilename" placeholder="tiktok-videos" value="tiktok-videos"
+      style="width:100%;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 8px;color:var(--text);font-size:12px;outline:none;margin-bottom:14px;">
+    <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:8px;">¿Qué vídeos exportar?</label>
+    <select id="exportFilter" style="width:100%;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 8px;color:var(--text);font-size:12px;outline:none;margin-bottom:14px;">
+      <option value="all">Todos</option>
+      <option value="approved">Solo aprobados</option>
+      <option value="pending">Solo pendientes</option>
+      <option value="rejected">Solo rechazados</option>
+      <option value="current">Vista actual (con filtros)</option>
+    </select>
+    <div class="export-option" onclick="doExport('json')">
+      <div class="export-icon json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+      <div class="export-info"><h4>JSON</h4><p>Formato completo</p></div>
+    </div>
+    <div class="export-option" onclick="doExport('csv')">
+      <div class="export-icon csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+      <div class="export-info"><h4>CSV</h4><p>Compatible con Excel</p></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════════
+let videos = [];
+let currentFilter = 'all';
+let currentView   = 'grid';
+let sortField     = 'viral_score';
+let sortDir       = 'desc';
+let lastFiltered  = [];
+let showAll       = false; // false = only unseen/unclassified
+let globalTags    = [];   // [{name, color}] — user-defined tags
+let filterByTag   = null; // tag name to filter by, or null
+let fileHandle    = null; // FileSystemFileHandle — for in-place save (File System Access API)
+let loadedFileName = '';  // fallback filename when fileHandle not available
+
+// ══════════════════════════════════════════════════════════
+//  DEMO DATA
+// ══════════════════════════════════════════════════════════
+const DEMO_DATA = [
+  {id:"7312481023948712345",url:"https://www.tiktok.com/@charlidamelio/video/7312481023948712345",title:"Baile viral del verano 🔥",description:"Este baile me tiene obsesionada 😂 #baile #viral #fyp #trending",views:4800000,likes:320000,shares:45000,saves:82000,publish_date:"2024-07-15",creator_name:"@charlidamelio",creator_id:"charlidamelio",thumbnail:"https://picsum.photos/seed/tt1/300/500",status:"pending",notes:"",review_date:null},
+  {id:"7298763541209876543",url:"https://www.tiktok.com/@mrbeast/video/7298763541209876543",title:"¡Reto imposible en el desierto! 🌵",description:"Sobrevivimos 24h en el desierto #reto #challenge #mrbeast",views:12500000,likes:890000,shares:210000,saves:175000,publish_date:"2024-06-22",creator_name:"@mrbeast",creator_id:"mrbeast",thumbnail:"https://picsum.photos/seed/tt2/300/500",status:"approved",notes:"Perfecto para la compilación",review_date:"2024-07-20"},
+  {id:"7301924857631098765",url:"https://www.tiktok.com/@gordonramsay/video/7301924857631098765",title:"El error de cocina más épico",description:"No puedo creer lo que vi... #chef #cocina #viral",views:6200000,likes:520000,shares:98000,saves:143000,publish_date:"2024-07-03",creator_name:"@gordonramsay",creator_id:"gordonramsayofficial",thumbnail:"https://picsum.photos/seed/tt3/300/500",status:"pending",notes:"",review_date:null},
+  {id:"7288912634570234891",url:"https://www.tiktok.com/@khaby.lame/video/7288912634570234891",title:"La reacción más icónica 😑",description:"Por qué complicarlo tanto... #khaby #reaction #funny",views:18700000,likes:2100000,shares:430000,saves:890000,publish_date:"2024-05-18",creator_name:"@khaby.lame",creator_id:"khaby.lame",thumbnail:"https://picsum.photos/seed/tt4/300/500",status:"approved",notes:"Top vídeo",review_date:"2024-07-21"},
+  {id:"7319082734650987612",url:"https://www.tiktok.com/@duolingo/video/7319082734650987612",title:"Cuando te saltas el Duolingo 🦉",description:"El búho sabe dónde vives #duolingo #humor #meme",views:3100000,likes:290000,shares:67000,saves:41000,publish_date:"2024-07-28",creator_name:"@duolingo",creator_id:"duolingo",thumbnail:"https://picsum.photos/seed/tt5/300/500",status:"rejected",notes:"Contenido de marca",review_date:"2024-07-29"},
+  {id:"7305647823190456712",url:"https://www.tiktok.com/@natgeo/video/7305647823190456712",title:"Ballena azul vs submarino 🐋",description:"Nunca habíamos grabado algo así #ocean #natgeo #whale",views:9400000,likes:780000,shares:156000,saves:320000,publish_date:"2024-06-11",creator_name:"@natgeo",creator_id:"natgeo",thumbnail:"https://picsum.photos/seed/tt6/300/500",status:"pending",notes:"",review_date:null},
+  {id:"7325891023741098234",url:"https://www.tiktok.com/@nasa/video/7325891023741098234",title:"Eclipse solar desde el espacio 🌑",description:"Lo que la ISS capturó #nasa #space #eclipse",views:22300000,likes:1850000,shares:510000,saves:420000,publish_date:"2024-04-08",creator_name:"@nasa",creator_id:"nasa",thumbnail:"https://picsum.photos/seed/tt7/300/500",status:"pending",notes:"",review_date:null},
+  {id:"7310274856391023451",url:"https://www.tiktok.com/@cristiano/video/7310274856391023451",title:"Gol imposible en entrenamiento ⚽",description:"Esto no es humano 😱 #cr7 #football #skills",views:31500000,likes:4200000,shares:890000,saves:1100000,publish_date:"2024-03-15",creator_name:"@cristiano",creator_id:"cristiano",thumbnail:"https://picsum.photos/seed/tt8/300/500",status:"pending",notes:"",review_date:null}
+];
+
+// ══════════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════════
+function fmtNum(n){if(!n&&n!==0)return'—';if(n>=1000000)return(n/1000000).toFixed(1).replace('.0','')+'M';if(n>=1000)return(n/1000).toFixed(1).replace('.0','')+'K';return n.toString();}
+function fmtDate(d){if(!d)return'';try{return new Date(d).toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'});}catch{return d;}}
+function initials(n){return(n||'?').replace('@','').slice(0,2).toUpperCase();}
+function embedUrl(v){const id=v.id||(v.url?v.url.split('/').pop():null);return id?`https://www.tiktok.com/embed/v2/${id}`:null;}
+
+function engagement(v){if(!v.views||v.views===0)return 0;return((v.likes||0)/v.views)*100;}
+function rawViralScore(v){return(v.views||0)*0.4+(v.likes||0)*0.3+(v.shares||0)*0.2+((v.saves||0)*0.1);}
+let _maxViews=1,_maxLikes=1,_maxScore=1;
+function recomputeMaxes(arr){
+  _maxViews=Math.max(1,...arr.map(v=>v.views||0));
+  _maxLikes=Math.max(1,...arr.map(v=>v.likes||0));
+  _maxScore=Math.max(1,...arr.map(v=>rawViralScore(v)));
+}
+function viralScore(v){return(rawViralScore(v)/_maxScore)*100;}
+function engTier(pct){
+  if(pct>=15)return{cls:'eng-viral',label:'VIRAL'};
+  if(pct>=8) return{cls:'eng-high', label:'ALTO'};
+  if(pct>=3) return{cls:'eng-med',  label:'MED'};
+  return{cls:'eng-low',label:'BAJO'};
+}
+function sortValue(v,field){
+  if(field==='views')     return v.views||0;
+  if(field==='likes')     return v.likes||0;
+  if(field==='shares')    return v.shares||0;
+  if(field==='saves')     return v.saves||0;
+  if(field==='engagement')return engagement(v);
+  if(field==='date')      return new Date(v.publish_date||0).getTime();
+  return rawViralScore(v);
+}
+
+// ══════════════════════════════════════════════════════════
+//  SORT CONTROLS
+// ══════════════════════════════════════════════════════════
+function cycleSort(field){
+  if(sortField===field){toggleSortDir();return;}
+  sortField=field;sortDir='desc';
+  document.querySelectorAll('.sort-chip').forEach(c=>c.classList.toggle('active',c.dataset.sort===field));
+  updateSortDirIcon();applyFilters();
+}
+function toggleSortDir(){sortDir=sortDir==='desc'?'asc':'desc';updateSortDirIcon();applyFilters();}
+function updateSortDirIcon(){document.getElementById('sortDirIcon').setAttribute('points',sortDir==='desc'?'18 15 12 9 6 15':'6 9 12 15 18 9');}
+function setGrouping(v){document.getElementById('groupSelect').value=v;applyFilters();}
+function resetNumericFilters(){['minViews','minLikes','minEngagement','minViewsForEng'].forEach(id=>{document.getElementById(id).value='';});applyFilters();}
+
+// ══════════════════════════════════════════════════════════
+//  GROUPING
+// ══════════════════════════════════════════════════════════
+function computeGroups(sorted,mode,metric){
+  if(mode==='none')return[{label:null,items:sorted}];
+  const val=v=>{if(metric==='views')return v.views||0;if(metric==='likes')return v.likes||0;if(metric==='engagement')return engagement(v);return viralScore(v);};
+  if(mode==='top5'){const top=sorted.slice(0,5),rest=sorted.slice(5);const g=[{label:'🏆 Top 5',color:'var(--amber)',items:top}];if(rest.length)g.push({label:'Resto',color:'var(--text-faint)',items:rest});return g;}
+  if(mode==='top10pct'){const t=_pct(sorted,val,0.1);return _split(sorted,val,[{above:t,label:'🔥 Top 10%',color:'var(--accent)'},{label:'Resto',color:'var(--text-faint)'}]);}
+  if(mode==='top25pct'){const t75=_pct(sorted,val,0.25),t50=_pct(sorted,val,0.5);return [{label:'🔥 Top 25%',color:'var(--accent)',items:sorted.filter(v=>val(v)>=t75)},{label:'📈 Medio',color:'var(--amber)',items:sorted.filter(v=>val(v)>=t50&&val(v)<t75)},{label:'📉 Bajo',color:'var(--text-faint)',items:sorted.filter(v=>val(v)<t50)}].filter(g=>g.items.length);}
+  if(mode==='quartiles'){const vs=[...sorted].map(val).sort((a,b)=>b-a);const q=p=>vs[Math.floor(vs.length*p)]||0;return [{label:'Q1 — Top',color:'var(--accent)',items:sorted.filter(v=>val(v)>=q(0.25))},{label:'Q2',color:'var(--amber)',items:sorted.filter(v=>val(v)>=q(0.5)&&val(v)<q(0.25))},{label:'Q3',color:'var(--cyan)',items:sorted.filter(v=>val(v)>=q(0.75)&&val(v)<q(0.5))},{label:'Q4 — Bajo',color:'var(--text-faint)',items:sorted.filter(v=>val(v)<q(0.75))}].filter(g=>g.items.length);}
+  if(mode==='engagement_tier'){return [{label:'🚀 VIRAL ≥15%',color:'var(--purple)',items:sorted.filter(v=>engagement(v)>=15)},{label:'🔥 Alto 8–15%',color:'var(--accent)',items:sorted.filter(v=>engagement(v)>=8&&engagement(v)<15)},{label:'📈 Medio 3–8%',color:'var(--amber)',items:sorted.filter(v=>engagement(v)>=3&&engagement(v)<8)},{label:'📉 Bajo <3%',color:'var(--text-faint)',items:sorted.filter(v=>engagement(v)<3)}].filter(g=>g.items.length);}
+  if(mode==='status'){return ['approved','pending','rejected'].map(s=>({label:{approved:'✓ Aprobados',pending:'⏱ Pendientes',rejected:'✗ Rechazados'}[s],color:{approved:'var(--green)',pending:'var(--amber)',rejected:'var(--red)'}[s],items:sorted.filter(v=>v.status===s)})).filter(g=>g.items.length);}
+  return[{label:null,items:sorted}];
+}
+function _pct(sorted,valFn,pct){const vs=[...sorted].map(valFn).sort((a,b)=>b-a);return vs[Math.floor(vs.length*pct)-1]||0;}
+function _split(sorted,valFn,tiers){const groups=[];let rem=[...sorted];for(let i=0;i<tiers.length-1;i++){const t=tiers[i],match=rem.filter(v=>valFn(v)>=t.above);rem=rem.filter(v=>valFn(v)<t.above);if(match.length)groups.push({label:t.label,color:t.color,items:match});}if(rem.length){const last=tiers[tiers.length-1];groups.push({label:last.label,color:last.color,items:rem});}return groups;}
+
+// ══════════════════════════════════════════════════════════
+//  BUILD CARD HTML (pure function, no side effects)
+// ══════════════════════════════════════════════════════════
+function buildCardHTML(video, rank, isList) {
+  const statusLabel={pending:'pendiente',approved:'aprobado',rejected:'rechazado'};
+  const badgeClass ={pending:'badge-pending',approved:'badge-approved',rejected:'badge-rejected'};
+  const engPct  = engagement(video);
+  const tier    = engTier(engPct);
+  const vScore  = viralScore(video);
+  const viewsPct= ((video.views||0)/_maxViews*100).toFixed(1);
+  const likesPct= ((video.likes||0)/_maxLikes*100).toFixed(1);
+  const rankClass= rank===1?'rank-1':rank===2?'rank-2':rank===3?'rank-3':'rank-other';
+  const url     = embedUrl(video);
+
+  return `
+    <div class="rank-badge ${rankClass}">${rank}</div>
+    <div class="embed-container" id="ec-${video.id}">
+      ${url ? `<iframe src="${url}" allowfullscreen allow="autoplay;clipboard-write;encrypted-media;picture-in-picture" loading="lazy" onload="this.closest('.embed-container').classList.add('loaded')"></iframe>` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-faint);font-size:12px;">Sin URL</div>`}
+      <span class="status-badge ${badgeClass[video.status]||'badge-pending'}" id="sb-${video.id}">${statusLabel[video.status]||video.status}</span>
+    </div>
+    <div class="metric-panel">
+      <div class="metric-big-row">
+        <div class="metric-big views">
+          <div class="metric-big-value">${fmtNum(video.views)}</div>
+          <div class="metric-big-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Visualizaciones</div>
+          <div class="bar-wrap"><div class="bar-fill" style="width:${viewsPct}%"></div></div>
+        </div>
+        <div class="metric-big likes">
+          <div class="metric-big-value">${fmtNum(video.likes)}</div>
+          <div class="metric-big-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Likes</div>
+          <div class="bar-wrap"><div class="bar-fill" style="width:${likesPct}%"></div></div>
+        </div>
+      </div>
+      <div class="metric-secondary">
+        <span class="metric-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>${fmtNum(video.shares)}</span>
+        ${video.saves!=null?`<span class="metric-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>${fmtNum(video.saves)}</span>`:''}
+      </div>
+      <div class="eng-row">
+        <span class="eng-badge ${tier.cls}" id="eb-${video.id}">${tier.label}</span>
+        <span class="eng-label">${engPct.toFixed(2)}% eng.</span>
+      </div>
+      <div class="score-row">
+        <span class="score-label">Score viral</span>
+        <div class="score-bar-wrap"><div class="score-bar-fill" style="width:${vScore.toFixed(1)}%"></div></div>
+        <span class="score-value">${vScore.toFixed(0)}</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="creator-row">
+        <div class="creator-avatar">${initials(video.creator_name)}</div>
+        <span class="creator-name">${video.creator_name||'Desconocido'}</span>
+        ${video.publish_date?`<span class="pub-date">${fmtDate(video.publish_date)}</span>`:''}
+      </div>
+      <div class="card-title">${video.title||'Sin título'}</div>
+      ${video.description&&!isList?`<div class="card-desc">${video.description}</div>`:''}
+      ${!isList?`<div class="tag-section">
+        <div class="tag-pills" id="tags-${video.id}">${renderTagPills(video)}</div>
+        <div class="tag-add-row" style="display:flex;gap:4px;flex-wrap:wrap;" id="tagadd-${video.id}">
+          ${globalTags.map(t=>`<span class="tag-pill inactive" style="border-color:${t.color}40;color:${t.color}" onclick="addTagToVideo('${video.id}','${t.name}')" title="Añadir tag">${t.name}</span>`).join('')}
+        </div>
+      </div>`:''}
+    </div>
+    <div class="card-actions">
+      <button class="btn btn-success" onclick="setStatus('${video.id}','approved')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Aprobar
+      </button>
+      <button class="btn btn-danger" onclick="setStatus('${video.id}','rejected')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Rechazar
+      </button>
+      <button class="btn btn-amber" onclick="setStatus('${video.id}','pending')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Pend.
+      </button>
+      ${video.url?`<a class="btn-link" href="${video.url}" target="_blank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>TikTok</a>`:''}
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════
+//  SMART RENDER — diff DOM, never recreate iframes
+// ══════════════════════════════════════════════════════════
+function renderAll() {
+  const grid = document.getElementById('videoGrid');
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const minV   = parseFloat(document.getElementById('minViews').value)||0;
+  const minL   = parseFloat(document.getElementById('minLikes').value)||0;
+  const minE   = parseFloat(document.getElementById('minEngagement').value)||0;
+  const minVE  = parseFloat(document.getElementById('minViewsForEng').value)||0;
+  const groupMode   = document.getElementById('groupSelect').value;
+  const groupMetric = document.getElementById('groupMetricSelect').value;
+  const isList = currentView === 'list';
+
+  recomputeMaxes(videos);
+
+  // 1. Filter
+  let filtered = videos.filter(v => {
+    if (currentFilter !== 'all' && v.status !== currentFilter) return false;
+    if (search) { const hay=`${v.title} ${v.description} ${v.creator_name}`.toLowerCase(); if(!hay.includes(search)) return false; }
+    if (minV && (v.views||0) < minV) return false;
+    if (minL && (v.likes||0) < minL) return false;
+    if (minE) { if (minVE && (v.views||0) < minVE) return false; if (engagement(v) < minE) return false; }
+    if (filterByTag && !(v.tags||[]).includes(filterByTag)) return false;
+    return true;
+  });
+
+  // 1b. Seen filter — only applies when viewing "all" (no explicit status filter).
+  // When user picks Approved/Rejected/Pending explicitly, show ALL of those
+  // regardless of seen status — otherwise those tabs appear always empty.
+  if (!showAll && currentFilter === 'all') {
+    filtered = filtered.filter(v => !v.seen);
+  }
+
+  // 2. Sort — but keep rejected at bottom always
+  filtered.sort((a,b) => {
+    const aRej = a.status==='rejected', bRej = b.status==='rejected';
+    if (aRej && !bRej) return 1;
+    if (!aRej && bRej) return -1;
+    const va=sortValue(a,sortField), vb=sortValue(b,sortField);
+    return sortDir==='desc' ? vb-va : va-vb;
+  });
+
+  lastFiltered = filtered;
+  updateCounts();
+  renderActiveTags(minV, minL, minE, minVE);
+  grid.className = 'video-grid' + (isList ? ' list-view' : '');
+
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div><h3>Sin resultados</h3><p>Ajusta los filtros.</p></div>`;
+    document.getElementById('resultsCount').textContent = '';
+    return;
+  }
+  document.getElementById('resultsCount').textContent = `${filtered.length} vídeo${filtered.length!==1?'s':''}`;
+
+  // 3. Groups → ordered list of [video, rank] pairs
+  const groups = computeGroups(filtered, groupMode, groupMetric);
+  const orderedPairs = []; // [{video, rank, groupLabel, groupColor, isFirstInGroup}]
+  let globalRank = 0;
+  for (const group of groups) {
+    let firstInGroup = true;
+    for (const v of group.items) {
+      globalRank++;
+      orderedPairs.push({ video: v, rank: globalRank, groupLabel: group.label, groupColor: group.color, firstInGroup });
+      firstInGroup = false;
+    }
+  }
+
+  // 4. SMART DOM RECONCILIATION
+  // Collect existing card elements keyed by video id
+  const existingCards = {};
+  grid.querySelectorAll('.video-card[data-id]').forEach(el => {
+    existingCards[el.dataset.id] = el;
+  });
+
+  // Build the new desired sequence of DOM nodes
+  const fragment = document.createDocumentFragment();
+  const neededIds = new Set();
+
+  for (const { video, rank, groupLabel, groupColor, firstInGroup } of orderedPairs) {
+    // Group header (non-card divider)
+    if (firstInGroup && groupLabel) {
+      const gAvgEng = groups.find(g => g.label === groupLabel)?.items
+        .reduce((s,v)=>s+engagement(v),0) / (groups.find(g=>g.label===groupLabel)?.items.length||1);
+      const hdr = document.createElement('div');
+      hdr.className = 'group-header';
+      hdr.innerHTML = `<span class="group-badge" style="background:rgba(0,0,0,0.5);color:${groupColor};border:1px solid ${groupColor}40">${groupLabel}</span><div class="group-line"></div><span class="group-stats">eng. prom. ${(gAvgEng||0).toFixed(1)}%</span>`;
+      fragment.appendChild(hdr);
+    }
+
+    neededIds.add(video.id);
+    let card = existingCards[video.id];
+
+    if (!card) {
+      // CREATE new card — inject iframe immediately
+      card = document.createElement('div');
+      card.className = `video-card status-${video.status}`;
+      card.dataset.id = video.id;
+      card.innerHTML = buildCardHTML(video, rank, isList);
+    } else {
+      // PATCH existing card — update status class and rank badge without touching iframe
+      card.className = `video-card status-${video.status}`;
+      // Update rank badge
+      const rb = card.querySelector('.rank-badge');
+      if (rb) {
+        const rc = rank===1?'rank-1':rank===2?'rank-2':rank===3?'rank-3':'rank-other';
+        rb.className = `rank-badge ${rc}`;
+        rb.textContent = rank;
+      }
+      // Update status badge text
+      const sb = card.querySelector('.status-badge');
+      if (sb) {
+        const sl = {pending:'pendiente',approved:'aprobado',rejected:'rechazado'};
+        const sc = {pending:'badge-pending',approved:'badge-approved',rejected:'badge-rejected'};
+        sb.textContent = sl[video.status] || video.status;
+        sb.className   = `status-badge ${sc[video.status]||'badge-pending'}`;
+      }
+      // Update engagement badge
+      const eb = card.querySelector('.eng-badge');
+      if (eb) {
+        const tier = engTier(engagement(video));
+        eb.className   = `eng-badge ${tier.cls}`;
+        eb.textContent = tier.label;
+      }
+    }
+
+    fragment.appendChild(card);
+  }
+
+  // Remove cards that are no longer in the filtered set
+  Object.entries(existingCards).forEach(([id, el]) => {
+    if (!neededIds.has(id)) el.remove();
+  });
+
+  // Reorder grid to match desired sequence (appendChild moves existing nodes)
+  grid.innerHTML = '';
+  grid.appendChild(fragment);
+}
+
+// ══════════════════════════════════════════════════════════
+//  COUNTS & TAGS
+// ══════════════════════════════════════════════════════════
+function updateCounts(){
+  const t=videos.length,ap=videos.filter(v=>v.status==='approved').length,
+    pe=videos.filter(v=>v.status==='pending').length,re=videos.filter(v=>v.status==='rejected').length;
+  document.getElementById('cnt-all').textContent=t;
+  document.getElementById('cnt-approved').textContent=ap;
+  document.getElementById('cnt-pending').textContent=pe;
+  document.getElementById('cnt-rejected').textContent=re;
+  const un=videos.filter(v=>!v.seen).length;
+  document.getElementById('hTotal').textContent=t;
+  document.getElementById('hUnseen').textContent=un;
+  document.getElementById('hApproved').textContent=ap;
+  document.getElementById('hPending').textContent=pe;
+}
+function renderActiveTags(minV,minL,minE,minVE){
+  const wrap=document.getElementById('activeTags');
+  let html='';
+  if(minV)html+=`<span class="filter-tag">Views ≥ ${fmtNum(minV)}<button onclick="clearFilter('minViews')">×</button></span>`;
+  if(minL)html+=`<span class="filter-tag">Likes ≥ ${fmtNum(minL)}<button onclick="clearFilter('minLikes')">×</button></span>`;
+  if(minE){let l=`Eng. ≥ ${minE}%`;if(minVE)l+=` (min ${fmtNum(minVE)} views)`;html+=`<span class="filter-tag">${l}<button onclick="clearEngFilters()">×</button></span>`;}
+  wrap.innerHTML=html;
+}
+function clearFilter(id){document.getElementById(id).value='';applyFilters();}
+function clearEngFilters(){document.getElementById('minEngagement').value='';document.getElementById('minViewsForEng').value='';applyFilters();}
+
+// ══════════════════════════════════════════════════════════
+//  ACTIONS — surgical DOM updates, never full re-render
+// ══════════════════════════════════════════════════════════
+// Removes a single card node from the grid without touching any other
+// card. If the grid becomes empty as a result, shows the empty state
+// (still without re-running the full filter/sort/group pipeline).
+function removeCardFromView(card) {
+  const grid = document.getElementById('videoGrid');
+  if (!card || !grid || card.parentNode !== grid) return;
+  card.remove();
+  const remaining = grid.querySelectorAll('.video-card[data-id]').length;
+  document.getElementById('resultsCount').textContent =
+    remaining ? `${remaining} vídeo${remaining!==1?'s':''}` : '';
+  if (remaining === 0) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div><h3>Sin resultados</h3><p>Ajusta los filtros o pulsa "Todos" para ver los ya clasificados.</p></div>`;
+  }
+}
+
+function setStatus(id, status) {
+  const v = videos.find(x => x.id === id);
+  if (!v) return;
+  v.status = status;
+  v.review_date = new Date().toISOString().split('T')[0];
+  v.seen = true; // marked as classified by user
+
+  const card = document.querySelector(`.video-card[data-id="${id}"]`);
+  const shouldLeaveView = !showAll; // "Solo nuevos" mode: classified videos disappear
+
+  if (status === 'rejected' && card) {
+    card.className = 'video-card status-rejected rejecting';
+    const sb = card.querySelector('.status-badge');
+    if (sb) { sb.textContent = 'rechazado'; sb.className = 'status-badge badge-rejected'; }
+
+    // Animate, then either remove the card from view (if "solo nuevos" is
+    // active) or move it to the bottom of the grid. Either way this only
+    // ever touches this single node — no renderAll(), no other card is
+    // recreated, every other iframe keeps playing untouched.
+    setTimeout(() => {
+      card.classList.remove('rejecting');
+      if (shouldLeaveView) {
+        removeCardFromView(card);
+      } else {
+        const grid = document.getElementById('videoGrid');
+        if (grid && card.parentNode === grid) grid.appendChild(card);
+      }
+      updateCounts();
+    }, 400);
+  } else {
+    // approve / pending
+    if (card) {
+      if (shouldLeaveView) {
+        // Fade out then remove — single node, no re-render of the rest
+        card.style.transition = 'opacity 0.25s, transform 0.25s';
+        card.style.opacity = '0';
+        card.style.transform = 'scale(0.97)';
+        setTimeout(() => removeCardFromView(card), 250);
+      } else {
+        card.className = `video-card status-${status}`;
+        const sb = card.querySelector('.status-badge');
+        if (sb) {
+          const sl={pending:'pendiente',approved:'aprobado',rejected:'rechazado'};
+          const sc={pending:'badge-pending',approved:'badge-approved',rejected:'badge-rejected'};
+          sb.textContent = sl[status]; sb.className = `status-badge ${sc[status]}`;
+        }
+      }
+    }
+    updateCounts();
+  }
+
+  markDirty();
+  const lbl={approved:'✓ Aprobado',rejected:'✗ Rechazado',pending:'⏱ Marcado pendiente'};
+  showToast(lbl[status], status==='approved'?'success':status==='rejected'?'error':'info');
+}
+
+function toggleShowAll() {
+  showAll = !showAll;
+  const btn   = document.getElementById('btnToggleSeen');
+  const label = document.getElementById('toggleSeenLabel');
+  if (showAll) {
+    label.textContent = 'Todos';
+    btn.style.background   = 'var(--accent-dim)';
+    btn.style.color        = 'var(--accent)';
+    btn.style.borderColor  = 'rgba(255,45,85,0.35)';
+  } else {
+    label.textContent = 'Solo nuevos';
+    btn.style.background  = '';
+    btn.style.color       = '';
+    btn.style.borderColor = '';
+  }
+  renderAll();
+}
+
+// saveNotes removed — replaced by tag system
+// ══════════════════════════════════════════════════════════
+//  TAG SYSTEM
+// ══════════════════════════════════════════════════════════
+
+const UPLOAD_TAG = { name: 'Upload Automatico', color: '#22D17A' };
+
+function ensureUploadTag() {
+  if (!globalTags.find(t => t.name === UPLOAD_TAG.name)) {
+    globalTags.unshift({ ...UPLOAD_TAG }); // siempre primero en la lista
+  }
+}
+
+function renderTagPills(video) {
+  const tags = video.tags || [];
+  if (!tags.length) return '<span style="font-size:10px;color:var(--text-faint)">Sin tags</span>';
+  return tags.map(name => {
+    const t = globalTags.find(x => x.name === name);
+    const color = t ? t.color : '#8A8899';
+    return `<span class="tag-pill" style="background:${color}22;border-color:${color}55;color:${color}" onclick="removeTagFromVideo('${video.id}','${name}')" title="Quitar tag">${name} <span class="tag-x">×</span></span>`;
+  }).join('');
+}
+
+function addTagToVideo(videoId, tagName) {
+  const v = videos.find(x => x.id === videoId);
+  if (!v) return;
+  if (!v.tags) v.tags = [];
+  if (v.tags.includes(tagName)) return;
+  v.tags.push(tagName);
+  // Patch only the tag section of this card — no re-render
+  const pillsEl = document.getElementById(`tags-${videoId}`);
+  if (pillsEl) pillsEl.innerHTML = renderTagPills(v);
+  markDirty();
+}
+
+function removeTagFromVideo(videoId, tagName) {
+  const v = videos.find(x => x.id === videoId);
+  if (!v || !v.tags) return;
+  v.tags = v.tags.filter(t => t !== tagName);
+  const pillsEl = document.getElementById(`tags-${videoId}`);
+  if (pillsEl) pillsEl.innerHTML = renderTagPills(v);
+  markDirty();
+}
+
+function createGlobalTag() {
+  const input = document.getElementById('newTagName');
+  const colorInput = document.getElementById('newTagColor');
+  const name = input.value.trim();
+  if (!name) { showToast('Escribe un nombre para el tag', 'error'); return; }
+  if (globalTags.find(t => t.name === name)) { showToast('Ese tag ya existe', 'error'); return; }
+  globalTags.push({ name, color: colorInput.value });
+  input.value = '';
+  renderGlobalTagManager();
+  renderAll();
+  markDirty();
+  showToast(`Tag "${name}" creado`, 'success');
+}
+
+function deleteGlobalTag(name) {
+  globalTags = globalTags.filter(t => t.name !== name);
+  // Remove this tag from all videos
+  videos.forEach(v => { if (v.tags) v.tags = v.tags.filter(t => t !== name); });
+  if (filterByTag === name) { filterByTag = null; }
+  renderGlobalTagManager();
+  renderAll();
+  markDirty();
+}
+
+function renderGlobalTagManager() {
+  const el = document.getElementById('globalTagsList');
+  if (el) {
+    el.innerHTML = globalTags.length
+      ? globalTags.map(t => `
+          <span class="tag-pill" style="background:${t.color}22;border-color:${t.color}55;color:${t.color};cursor:default">
+            ${t.name}
+            <span class="tag-x" onclick="deleteGlobalTag('${t.name}')" title="Eliminar tag" style="cursor:pointer">×</span>
+          </span>`).join('')
+      : '<span style="font-size:10px;color:var(--text-faint)">Ningún tag creado aún</span>';
+  }
+  // Update the sidebar filter chips
+  const chips = document.getElementById('tagFilterChips');
+  if (chips) {
+    chips.innerHTML = globalTags.length
+      ? globalTags.map(t => `
+          <span class="tag-pill tag-filter-chip ${filterByTag===t.name?'tag-filter-active':''}"
+            data-tag="${t.name}"
+            style="background:${t.color}22;border-color:${t.color}55;color:${t.color}"
+            onclick="setTagFilter('${t.name}')">${t.name}</span>`).join('')
+      : '<span style="font-size:10px;color:var(--text-faint)">Sin tags aún</span>';
+  }
+}
+
+function setTagFilter(name) {
+  filterByTag = (filterByTag === name) ? null : name;
+  // Update visual state of filter chips
+  document.querySelectorAll('.tag-filter-chip').forEach(el => {
+    el.classList.toggle('tag-filter-active', el.dataset.tag === filterByTag);
+  });
+  renderAll();
+}
+
+function setFilter(f){
+  currentFilter=f;
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-'+f).classList.add('active');
+  const lbl={all:'Todos los vídeos',approved:'Vídeos aprobados',pending:'Pendientes de revisión',rejected:'Vídeos rechazados'};
+  document.getElementById('pageTitle').textContent=lbl[f]||f;
+  renderAll();
+}
+function setView(v){
+  currentView=v;
+  ['gridViewBtn','listViewBtn'].forEach(id=>{
+    const btn=document.getElementById(id);
+    const active=id===(v==='grid'?'gridViewBtn':'listViewBtn');
+    btn.style.background=active?'var(--accent-dim)':'';
+    btn.style.color=active?'var(--accent)':'';
+    btn.style.borderColor=active?'rgba(255,45,85,0.35)':'';
+  });
+  renderAll();
+}
+function applyFilters(){renderAll();}
+
+// ══════════════════════════════════════════════════════════
+//  LOAD / DEMO
+// ══════════════════════════════════════════════════════════
+async function loadFile(evt){
+  const file = evt.target.files[0];
+  if (!file) return;
+
+  // Try to get a writable handle via File System Access API (Chrome/Edge).
+  // This lets us overwrite the original file later with a single click.
+  fileHandle = null;
+  loadedFileName = file.name;
+  if (window.showOpenFilePicker) {
+    // The <input> already gave us the file, but we need a separate picker
+    // call to get the writable handle. We do it silently right after load.
+    try {
+      const [handle] = await window.showOpenFilePicker({
+        id: 'tiktok-curator',
+        startIn: 'downloads',
+        types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }],
+      });
+      if (handle.name === file.name) {
+        const perm = await handle.requestPermission({ mode: 'readwrite' });
+        if (perm === 'granted') {
+          fileHandle = handle;
+          setSaveButtonState('ready');
+        }
+      }
+    } catch (e) {
+      // User cancelled the permission picker or browser doesn't support it
+      setSaveButtonState('download');
+    }
+  } else {
+    setSaveButtonState('download');
+  }
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsedRoot = JSON.parse(e.target.result);
+      let data;
+      if (Array.isArray(parsedRoot)) {
+        data = parsedRoot;           // legacy plain array
+      } else if (parsedRoot.videos) {
+        data = parsedRoot.videos;    // new format with _tags
+      } else {
+        showToast('Formato JSON no reconocido', 'error'); return;
+      }
+      videos = data.map(v => ({
+        id: v.id||String(Math.random()).slice(2), url: v.url||'', title: v.title??'',
+        description: v.description??'', views: v.views??v.play_count??0,
+        likes: v.likes??v.like_count??0, shares: v.shares??v.share_count??0,
+        saves: v.saves??v.collect_count??null,
+        publish_date: v.publish_date??v.create_time??null,
+        creator_name: v.creator_name??v.author??'', creator_id: v.creator_id??'',
+        thumbnail: v.thumbnail??v.cover??'',
+        status: v.status||'pending', notes: v.notes??'', review_date: v.review_date??null,
+        scraped_at: v.scraped_at??null,
+        seen: v.seen !== undefined ? v.seen : (v.status && v.status !== 'pending' ? true : false),
+        tags: Array.isArray(v.tags) ? v.tags : [],
+      }));
+      // ── Restore tag definitions from the file ────────────────────────
+      // Format A (new): file is { _tags: [{name,color},...], videos: [...] }
+      // Format B (legacy): file is a plain array — infer tags from video data
+      globalTags = [];
+      const AUTO_COLORS = ['#FF2D55','#00F2EA','#FFB830','#A855F7','#22D17A','#FF6B35','#3B82F6','#EC4899'];
+
+      if (Array.isArray(parsedRoot._tags)) {
+        // Format A — restore exact tag definitions (name + color)
+        globalTags = parsedRoot._tags.filter(t => t && t.name);
+      } else {
+        // Format B — build tag list from tag names used across videos,
+        // assigning auto-colors (colors will differ from a previous session
+        // since we don't have the color info, but at least tags work).
+        const seen_names = {};
+        let ci = 0;
+        videos.forEach(v => (v.tags||[]).forEach(name => {
+          if (!seen_names[name]) {
+            globalTags.push({ name, color: AUTO_COLORS[ci++ % AUTO_COLORS.length] });
+            seen_names[name] = true;
+          }
+        }));
+      }
+      // Garantizar que "Upload Automatico" siempre existe
+      ensureUploadTag();
+      renderGlobalTagManager();
+      document.getElementById('btnDemo').style.display = 'none';
+      renderAll();
+      showToast(`${videos.length} vídeos cargados`, 'success');
+    } catch(err) { showToast('Error: ' + err.message, 'error'); }
+  };
+  reader.readAsText(file);
+  evt.target.value = '';
+}
+// ══════════════════════════════════════════════════════════
+//  SAVE TO FILE
+// ══════════════════════════════════════════════════════════
+
+function setSaveButtonState(state) {
+  const btn   = document.getElementById('btnSave');
+  const label = document.getElementById('btnSaveLabel');
+  if (!btn) return;
+  btn.style.display = '';
+  btn.classList.remove('btn-save-active', 'btn-save-dirty');
+  if (state === 'ready') {
+    label.textContent = 'Guardar';
+    btn.classList.add('btn-save-active');
+    btn.title = 'Guardar cambios en el archivo original (sobreescribir)';
+  } else if (state === 'dirty') {
+    label.textContent = 'Guardar*';
+    btn.classList.add('btn-save-active', 'btn-save-dirty');
+    btn.title = 'Hay cambios sin guardar — click para sobreescribir el archivo';
+  } else if (state === 'download') {
+    label.textContent = 'Guardar';
+    btn.title = 'Guardar (descarga — tu navegador no soporta sobreescritura directa)';
+  } else if (state === 'saving') {
+    label.textContent = 'Guardando…';
+    btn.disabled = true;
+  } else if (state === 'saved') {
+    label.textContent = '✓ Guardado';
+    btn.classList.add('btn-save-active');
+    btn.disabled = false;
+    setTimeout(() => setSaveButtonState(fileHandle ? 'ready' : 'download'), 2000);
+  }
+}
+
+function buildSaveData() {
+  // Save as { _tags, videos } so tag definitions (name+color) survive
+  // across sessions. The scraper still appends plain arrays and the loader
+  // above handles both formats transparently.
+  return {
+    _tags: globalTags.map(t => ({ name: t.name, color: t.color })),
+    videos: videos.map(toExportObject),
+  };
+}
+
+async function saveToFile() {
+  if (!videos.length) { showToast('No hay vídeos que guardar', 'error'); return; }
+  const data   = buildSaveData();
+  const json   = JSON.stringify(data, null, 2);
+  const fname  = loadedFileName || 'tiktok-videos.json';
+
+  setSaveButtonState('saving');
+
+  // Path A: File System Access API — overwrite original file directly
+  if (fileHandle) {
+    try {
+      const writable = await fileHandle.createWritable();
+      await writable.write(json);
+      await writable.close();
+      setSaveButtonState('saved');
+      showToast(`✓ Guardado en ${fileHandle.name}`, 'success');
+      return;
+    } catch(e) {
+      // Permission may have been revoked — fall through to download
+      fileHandle = null;
+      setSaveButtonState('download');
+      showToast('No se pudo sobreescribir el archivo. Descargando...', 'info');
+    }
+  }
+
+  // Path B: Fallback — trigger download with original filename
+  dl(new Blob([json], { type: 'application/json' }), fname);
+  setSaveButtonState('saved');
+  showToast(`Descargado como ${fname}`, 'info');
+}
+
+// Mark unsaved changes whenever status or tags change
+function markDirty() {
+  if (document.getElementById('btnSave')?.style.display !== 'none') {
+    setSaveButtonState(fileHandle ? 'dirty' : 'download');
+  }
+}
+
+function loadDemo(){
+  videos=JSON.parse(JSON.stringify(DEMO_DATA)).map(v=>({...v,seen:v.seen!==undefined?v.seen:false,scraped_at:v.scraped_at||null,tags:v.tags||[]}));
+  document.getElementById('btnDemo').style.display='none';
+  ensureUploadTag();
+  renderGlobalTagManager();
+  renderAll();showToast(`${videos.length} vídeos de ejemplo cargados`,'info');
+}
+
+// ══════════════════════════════════════════════════════════
+//  EXPORT
+// ══════════════════════════════════════════════════════════
+function openExportModal(){document.getElementById('exportModal').classList.add('open');}
+function closeExportModal(){document.getElementById('exportModal').classList.remove('open');}
+// Field order matches exactly what the scraper writes, so files round-trip
+// cleanly between scraper.py and TikCurator without reordering surprises.
+const EXPORT_FIELD_ORDER = [
+  'id','url','title','description','views','likes','shares','saves',
+  'publish_date','creator_name','creator_id','thumbnail',
+  'status','tags','review_date','scraped_at','seen'
+];
+
+function toExportObject(v) {
+  const out = {};
+  for (const key of EXPORT_FIELD_ORDER) {
+    // Preserve the value exactly as stored — empty string stays '', null stays null.
+    // No placeholder text, no coercion.
+    out[key] = v[key] !== undefined ? v[key] : (key === 'seen' ? false : null);
+  }
+  return out;
+}
+
+function sanitizeFilename(name) {
+  const trimmed = (name || '').trim();
+  const base = trimmed || 'tiktok-videos';
+  // Strip characters invalid in filenames on Windows/macOS/Linux
+  return base.replace(/[\\/:*?"<>|]/g, '').replace(/\.json$|\.csv$/i, '');
+}
+
+function doExport(format){
+  const sel = document.getElementById('exportFilter').value;
+  const data = sel==='current' ? lastFiltered : videos.filter(v=>sel==='all'||v.status===sel);
+  if(!data.length){showToast('No hay vídeos','error');return;}
+
+  const filename = sanitizeFilename(document.getElementById('exportFilename').value);
+  const exportData = data.map(toExportObject);
+
+  if(format==='json'){
+    const exportRoot = {
+      _tags: globalTags.map(t => ({ name: t.name, color: t.color })),
+      videos: exportData,
+    };
+    dl(new Blob([JSON.stringify(exportRoot,null,2)],{type:'application/json'}), `${filename}.json`);
+  } else {
+    const cols = EXPORT_FIELD_ORDER;
+    const rows = [cols.join(','), ...exportData.map(v =>
+      cols.map(c => {
+        const val = v[c];
+        const str = (val===null||val===undefined) ? '' : String(val);
+        return `"${str.replace(/"/g,'""')}"`;
+      }).join(',')
+    )];
+    dl(new Blob([rows.join('\n')],{type:'text/csv;charset=utf-8;'}), `${filename}.csv`);
+  }
+  closeExportModal();showToast('Exportado correctamente','success');
+}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);}
+
+// ══════════════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════════════
+let _tt;
+function showToast(msg,type='info'){
+  const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} show`;
+  clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='o'){e.preventDefault();document.getElementById('fileInput').click();}
+  if((e.ctrlKey||e.metaKey)&&e.key==='e'){e.preventDefault();openExportModal();}
+  if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveToFile();}
+});
+
+ensureUploadTag();
+renderGlobalTagManager();
+renderAll();
+</script>
+</body>
+</html>
