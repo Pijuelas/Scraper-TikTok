@@ -1,0 +1,178 @@
+:root{
+  --bg:#0b0d10;
+  --panel:#12161c;
+  --panel-2:#171c24;
+  --line:#232b36;
+  --text:#e8edf4;
+  --muted:#8b97a8;
+  --faint:#5c6878;
+  --cyan:#22d3ee;
+  --green:#34d399;
+  --red:#f87171;
+  --amber:#fbbf24;
+  --violet:#a78bfa;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 600px at 15% -10%,#16202c 0%,var(--bg) 55%) fixed;
+  color:var(--text);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  min-height:100vh;
+}
+
+/* ── header ─────────────────────────────────────────────── */
+header{
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 16px;
+  background:rgba(11,13,16,.86);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+  flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:6px;font-weight:700;font-size:20px;letter-spacing:-.3px}
+.brand-mark{color:var(--cyan)}
+.brand-sub{color:var(--text)}
+.brand-chip{
+  font-size:9px;font-weight:700;letter-spacing:1px;color:var(--faint);
+  border:1px solid var(--line);border-radius:5px;padding:2px 5px;margin-left:4px;
+}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+select,button{
+  font:inherit;color:inherit;cursor:pointer;
+  border-radius:9px;border:1px solid var(--line);
+  background:var(--panel-2);
+  padding:8px 12px;
+  transition:border-color .15s,background .15s,transform .05s;
+}
+select{max-width:190px}
+select:focus-visible,button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button:hover{border-color:#334052}
+button:active{transform:scale(.985)}
+button.primary{background:#0e7490;border-color:#0891b2;color:#ecfeff;font-weight:600}
+button.primary:hover{background:#0891b2}
+button.ghost{background:transparent}
+button.toggle{font-weight:600}
+button.toggle.on{background:rgba(34,211,238,.14);border-color:var(--cyan);color:var(--cyan)}
+button:disabled{opacity:.5;cursor:not-allowed}
+
+/* ── banner ─────────────────────────────────────────────── */
+.banner{
+  margin:12px 16px 0;padding:10px 14px;border-radius:10px;
+  background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);
+  color:#fecaca;font-size:13px;
+}
+
+/* ── main ───────────────────────────────────────────────── */
+main{max-width:1180px;margin:0 auto;padding:14px 16px 48px}
+
+.statusline{
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  color:var(--muted);font-size:12px;margin:4px 2px 14px;
+}
+.statusline .sep{color:var(--faint)}
+
+.grid{
+  display:grid;gap:16px;
+  grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+}
+
+/* ── card ───────────────────────────────────────────────── */
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:14px;
+  overflow:hidden;
+  display:flex;flex-direction:column;
+  animation:in .22s ease both;
+}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card[data-status="approved"]{border-top:3px solid var(--green)}
+.card[data-status="rejected"]{border-top:3px solid var(--red)}
+.card[data-status="pending"]{border-top:3px solid var(--amber)}
+.card[data-status="error"]{border-top:3px solid var(--violet)}
+.card[data-status="new"]{border-top:3px solid var(--cyan)}
+
+.embed{
+  position:relative;
+  width:100%;
+  aspect-ratio:9/16;
+  max-height:62vh;
+  background:#000;
+}
+.embed iframe{
+  position:absolute;inset:0;width:100%;height:100%;border:0;
+}
+.embed .ph{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:var(--faint);font-size:12px;background:#0d1014;
+}
+
+.metrics{
+  display:grid;grid-template-columns:1fr 1fr;gap:1px;
+  background:var(--line);
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+}
+.metric{background:var(--panel);padding:10px 12px;display:flex;flex-direction:column;gap:1px}
+.metric b{font-size:19px;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.metric span{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--faint)}
+.metric.views b{color:var(--cyan)}
+.metric.likes b{color:#f472b6}
+
+.badge{
+  position:absolute;top:8px;left:8px;z-index:2;
+  font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+  padding:4px 8px;border-radius:999px;background:rgba(0,0,0,.65);
+  border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(6px);
+}
+.badge.new{color:var(--cyan)}
+.badge.pending{color:var(--amber)}
+.badge.approved{color:var(--green)}
+.badge.rejected{color:var(--red)}
+.badge.error{color:var(--violet)}
+
+.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px}
+.actions button{
+  padding:9px 6px;font-size:13px;font-weight:600;border-radius:8px;
+}
+.actions .up{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.45);color:var(--green)}
+.actions .up:hover{background:rgba(52,211,153,.22)}
+.actions .down{background:rgba(248,113,113,.10);border-color:rgba(248,113,113,.40);color:var(--red)}
+.actions .down:hover{background:rgba(248,113,113,.20)}
+.actions .hold{background:rgba(251,191,36,.10);border-color:rgba(251,191,36,.40);color:var(--amber)}
+.actions .hold:hover{background:rgba(251,191,36,.20)}
+
+/* ── states ─────────────────────────────────────────────── */
+.empty{text-align:center;color:var(--muted);padding:64px 16px}
+.hidden{display:none !important}
+
+.overlay{
+  position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;gap:12px;
+  background:rgba(5,7,10,.72);backdrop-filter:blur(4px);font-size:14px;color:var(--text);
+}
+.spinner{
+  width:22px;height:22px;border-radius:50%;
+  border:3px solid rgba(255,255,255,.15);border-top-color:var(--cyan);
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%);
+  z-index:60;padding:10px 16px;border-radius:10px;
+  background:#1b2430;border:1px solid var(--line);font-size:13px;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);
+}
+.toast.err{border-color:rgba(248,113,113,.6);color:#fecaca}
+
+@media (max-width:560px){
+  header{padding:10px 12px}
+  main{padding:10px 12px 40px}
+  .tools{width:100%;justify-content:space-between}
+  .tools select{flex:1 1 100%;max-width:none}
+  .grid{grid-template-columns:1fr}
+  .embed{max-height:70vh}
+}

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>TikCurator · Pico</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-mark">Tik</span><span class="brand-sub">Curator</span>
+    <span class="brand-chip">PICO</span>
+  </div>
+
+  <div class="tools">
+    <select id="kwFilter" title="Filtrar por palabra clave">
+      <option value="">Todas las keywords</option>
+    </select>
+
+    <button id="btnSoloNuevo" class="toggle on" aria-pressed="true" title="Mostrar solo vídeos sin revisar">
+      Solo Nuevo
+    </button>
+
+    <button id="btnJson" class="ghost" title="Abrir el estado global en JSON">Abrir JSON</button>
+    <button id="btnSave" class="primary" title="Compactar state.jsonl + changes.jsonl">Guardar</button>
+  </div>
+</header>
+
+<div id="banner" class="banner hidden"></div>
+
+<main>
+  <div class="statusline">
+    <span id="countView">—</span>
+    <span class="sep">·</span>
+    <span id="changesView">—</span>
+    <span class="sep">·</span>
+    <span id="sdView">—</span>
+  </div>
+
+  <section id="grid" class="grid" aria-live="polite"></section>
+
+  <div id="empty" class="empty hidden">
+    <p>No hay vídeos con estos filtros.</p>
+  </div>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+<div id="overlay" class="overlay hidden"><div class="spinner"></div><span id="overlayText">Guardando…</span></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
