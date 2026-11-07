@@ -290,7 +290,10 @@ def verify(pico):
         human(health.get("free_bytes", 0)),
         health.get("videos", "?")))
 
-    plan = [p for p in read_jsonl(os.path.join(STAGING, "transfer_plan.jsonl"))
+    plan_path = os.path.join(STAGING, "transfer_plan.jsonl")
+    if not os.path.exists(plan_path):
+        return True
+    plan = [p for p in read_jsonl(plan_path)
             if not p["dest"].startswith("videos/unmatched/")]
     have = remote_sizes(pico)
     missing = [p for p in plan if str(p["id"]) not in have]
@@ -335,7 +338,7 @@ def main():
         failed = upload_videos(pico, args.dry_run)
 
     ok = True
-    if not args.dry_run and not args.skip_verify:
+    if not args.dry_run and not args.skip_verify and args.only != "state":
         ok = verify(pico)
 
     print("\n%s" % ("TRANSFERENCIA COMPLETA" if ok and not failed else
