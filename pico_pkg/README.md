@@ -30,6 +30,8 @@ pico_pkg/
 │   ├── app.js
 │   └── style.css
 ├── transfer_to_pico.py   sube estado + MP4 desde la Pi 4 por LAN
+├── descubrir_pico.py     busca la IP de la Pico en la red
+├── transferir.sh         atajo: descubrir + transferir
 └── README.md
 ```
 
@@ -96,8 +98,14 @@ Web:     http://192.168.1.50/
 Desde la Pi 4 (o cualquier equipo con los ficheros):
 
 ```bash
-python3 transfer_to_pico.py --host 192.168.1.50
+./transferir.sh                      # busca la Pico en la LAN y transfiere
+./transferir.sh 192.168.1.50         # o indica la IP a mano
 ```
+
+El buscador (`descubrir_pico.py`) prueba `/api/health` en el puerto 80 de
+toda la red local y también en `192.168.4.1` (modo AP de la Pico).
+
+La transferencia:
 
 - Sube `state.jsonl` (2 230 registros), lo compacta y sube `meta.jsonl`.
 - Sube los **242 MP4 (1,10 GB)** del plan, saltando los que ya estén con
@@ -105,13 +113,14 @@ python3 transfer_to_pico.py --host 192.168.1.50
 - Verifica tamaños al final y escribe `unmatched_map.json` con los 10 MP4
   que no se pudieron emparejar por título (se guardan como `u0001.mp4`…).
 
-Opciones:
+También se puede llamar directamente:
 
 ```bash
---dry-run          # enseña qué haría, sin escribir
---only state       # solo estado y metadatos
---only videos      # solo MP4
---skip-verify      # no vuelve a listar los vídeos al final
+python3 transfer_to_pico.py --host 192.168.1.50
+python3 transfer_to_pico.py --host 192.168.1.50 --dry-run
+python3 transfer_to_pico.py --host 192.168.1.50 --only state
+python3 transfer_to_pico.py --host 192.168.1.50 --only videos
+python3 transfer_to_pico.py --host 192.168.1.50 --skip-verify
 ```
 
 ## 4. API
