@@ -1,6 +1,7 @@
 [Unit]
 Description=TikTok Curator - Downloader (descarga vídeos aprobados)
 After=network.target
+OnSuccess=tiktok-uploader.service
 
 [Service]
 Type=oneshot

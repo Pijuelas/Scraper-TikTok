@@ -1,4 +1,40 @@
 {
-  "scheduled_uploads": [],
-  "last_cleanup": null
+  "scheduled_uploads": [
+    {
+      "video_id": "7681332664116268291",
+      "video_title": "AuronPlay comenta las consecuencias de hacer stream con Peereira y Agustín #auronplay #agustin51 #pe",
+      "youtube_url": "https://www.youtube.com/watch?v=7681332664116268291",
+      "upload_time": "2026-11-07T12:00:16.620700+00:00",
+      "scheduled_time": "2026-11-07T16:00:00+00:00"
+    },
+    {
+      "video_id": "7671739621285317896",
+      "video_title": "Never 🤮 #auronplay  Hecho con @PixVerse #pixversecpp ",
+      "youtube_url": "https://www.youtube.com/watch?v=7671739621285317896",
+      "upload_time": "2026-11-07T12:04:08.966951+00:00",
+      "scheduled_time": "2026-11-07T18:00:00+00:00"
+    },
+    {
+      "video_id": "7681744115939216662",
+      "video_title": "AuronPlay dice lo que Peereira “dijo” a la madre de Auron Todo Es parte del show, no tomar en serio.",
+      "youtube_url": "https://www.youtube.com/watch?v=7681744115939216662",
+      "upload_time": "2026-11-07T12:07:57.559131+00:00",
+      "scheduled_time": "2026-11-07T20:00:00+00:00"
+    },
+    {
+      "video_id": "7682454289972808967",
+      "video_title": "Auron habla de la Funa que le hicieron  #auron #viral #funa #minecraftextremo #AuronPlay",
+      "youtube_url": "https://www.youtube.com/watch?v=7682454289972808967",
+      "upload_time": "2026-11-07T12:11:35.133077+00:00",
+      "scheduled_time": "2026-11-08T12:00:00+00:00"
+    },
+    {
+      "video_id": "7681100366250773768",
+      "video_title": "Auron cuando ESCUCHA el NOMBRE de CRISTININI 😳#humor #auronplay #pereira7 #agustin51 #cristinini",
+      "youtube_url": "https://www.youtube.com/watch?v=7681100366250773768",
+      "upload_time": "2026-11-07T12:15:13.377316+00:00",
+      "scheduled_time": "2026-11-08T14:00:00+00:00"
+    }
+  ],
+  "last_cleanup": "2026-11-07T11:55:18.185343+00:00"
 }

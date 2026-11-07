@@ -10,9 +10,18 @@ Scraper.py  →  Curación web (server.py, :8080)  →  Downloader.py  →  subi
  (busca)         (tú apruebas/rechazas)              (yt-dlp)         (Playwright → YouTube Studio)
 ```
 
+> **Estado de esta copia (snapshot de producción, 2026-11-07).**
+> Este repositorio se usa como copia de seguridad y control de versiones del
+> estado real que corre en la Raspberry Pi 4 (`/home/piju/Scraper-TikTok`).
+> Incluye el código actual y los `Data/*.json` con el estado de curación
+> (vídeos pendientes/aprobados/rechazados/subidos), **pero nunca** cookies,
+> tokens, perfiles de navegador ni vídeos MP4. Para restaurar: clona el repo,
+> crea el `venv`, instala `requirements.txt` y vuelve a hacer `--login` en
+> TikTok y YouTube (las sesiones no se versionan a propósito).
+
 Este paquete es una instalación limpia: **no** incluye cookies, tokens ni
-vídeos/JSON con datos reales — solo el código y la estructura de carpetas
-necesarias para arrancar de cero.
+vídeos MP4 — solo el código, la estructura de carpetas y el estado de los
+JSON de curación.
 
 ---
 
@@ -51,7 +60,9 @@ Scraper-TikTok/
 ├── Scraper.py              # Busca vídeos en TikTok por keyword
 ├── Downloader.py           # Descarga con yt-dlp los aprobados en la web
 ├── subir_youtube.py        # Sube/programa en YouTube los descargados
+├── Podador.py              # Poda los JSON de vídeos ya terminados
 ├── server.py                + tiktok-curator.html + Selector.html   (web de curación)
+├── sw.js / manifest.json / icons/                                    (PWA instalable)
 ├── error_translator.py      + telegram_notifier.py                 (notificaciones de error)
 ├── run_scraper.sh / run_downloader.sh / run_uploader.sh             (wrappers para systemd)
 ├── requirements.txt
@@ -60,10 +71,11 @@ Scraper-TikTok/
 ├── Data/
 │   ├── Parametros/
 │   │   ├── errores.json           # Plantillas de mensajes de error (ya incluidas)
-│   │   └── upload_schedule.json   # Cola de subidas de subir_youtube.py (vacía)
-│   └── <Keyword>.json             # Uno por keyword, los crea el Scraper solo
-├── Videos/                 # Uno por keyword, los crea el Downloader solo
-└── logs/subidas/           # Logs del uploader, los crea solo
+│   │   └── upload_schedule.json   # Cola de subidas de subir_youtube.py
+│   ├── <Keyword>.json             # Uno por keyword (estado de curación)
+│   └── backups/                   # Backups automáticos (ignorados por git)
+├── Videos/                 # MP4 por keyword (ignorados por git)
+└── logs/subidas/           # Logs del uploader (ignorados por git)
 ```
 
 ## 3. Configurar credenciales
@@ -116,12 +128,13 @@ venv/bin/python Downloader.py
 # Uploader: sube/programa lo descargado que tenga la etiqueta "Upload Automatico"
 venv/bin/python subir_youtube.py --headed          # primera vez, para ver que todo va bien
 venv/bin/python subir_youtube.py --status          # ver qué hay programado
-venv/bin/python subir_youtube.py --max-uploads 4   # producción: tope de vídeos por ejecución
+venv/bin/python subir_youtube.py --max-uploads 5   # producción: tope de vídeos por ejecución
 ```
 
 > **Importante — límite de subidas de YouTube:** los canales nuevos
-> suelen estar limitados a ~4 subidas/día. Usa siempre `--max-uploads`
-> en producción hasta que YouTube levante esa restricción a tu canal.
+> suelen estar limitados a ~4 subidas/día. La configuración actual de
+> `run_uploader.sh` usa 5/24 h; si YouTube empieza a rechazar subidas,
+> bájalo a 3–4 con `--max-subidas-24h`.
 
 ## 5. Configurar las keywords del Scraper
 
@@ -162,8 +175,26 @@ Cadencia por defecto (configurable editando los `.timer`):
 |---|---|---|
 | Scraper | cada hora | `tiktok-scraper.timer` |
 | Downloader | cada 3h (0,3,6,9,12,15,18,21) | `tiktok-downloader.timer` |
-| Uploader | diario a las 22:00, máx. 4 vídeos/ejecución | `tiktok-uploader.timer` |
+| Uploader | 22:00 + 10 min tras arrancar + tras cada descarga; máx. 5 vídeos/24 h | `tiktok-uploader.timer` |
 | Web de curación | siempre activa, puerto 8080 | `tiktok_curator.service` |
+
+`tiktok-downloader.service` tiene `OnSuccess=tiktok-uploader.service`, así que
+cada descarga lanza automáticamente el uploader. El uploader es idempotente:
+solo rellena huecos libres del calendario (franjas 14/16/18/20/22 h de Madrid)
+y respeta `--max-subidas-24h` y `--horizonte-dias`.
+
+### Poda de JSON
+
+`run_uploader.sh` ejecuta `Podador.py --apply` al terminar. Reduce los vídeos
+ya terminados a su mínima expresión (`rejected` → `{id,status}`;
+`approved`+subido → `{id,status,uploaded,youtube_url}`) para que los JSON no
+crezcan sin límite. Antes de escribir hace copia en `Data/backups/`.
+
+### Web instalable (PWA)
+
+`sw.js`, `manifest.json` e `icons/` permiten añadir la web de curación a la
+pantalla de inicio del móvil. Los endpoints `/api/*` siempre van a red (nunca
+se cachean); solo se cachea el shell de la aplicación.
 
 ## 7. Alias de terminal (opcional)
 

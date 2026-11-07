@@ -62,7 +62,21 @@ def enviar_todos_los_errores() -> bool:
     if not _errores_acumulados:
         return True
 
-    mensaje_completo = "\n\n\n".join(_errores_acumulados)
+    # Telegram rechaza mensajes de más de 4096 caracteres (400 "message is
+    # too long"), así que se incluyen errores completos (sin partir el HTML)
+    # hasta el límite y el resto se resume en una línea final.
+    LIMITE = 3800
+    partes: List[str] = []
+    longitud = 0
+    for msg in _errores_acumulados:
+        if partes and longitud + len(msg) + 3 > LIMITE:
+            break
+        partes.append(msg[:LIMITE])
+        longitud += len(msg) + 3
+    omitidos = len(_errores_acumulados) - len(partes)
+    if omitidos:
+        partes.append(f"<i>… y {omitidos} error(es) más (ver journalctl)</i>")
+    mensaje_completo = "\n\n\n".join(partes)
 
     config = cargar_config_telegram()
     if not config.get("bot_token") or not config.get("chat_id"):

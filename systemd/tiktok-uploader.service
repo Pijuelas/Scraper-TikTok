@@ -1,6 +1,7 @@
 [Unit]
 Description=TikTok Curator - Uploader (sube/programa vídeos en YouTube)
-After=network.target
+After=network-online.target
+Wants=network-online.target
 
 [Service]
 Type=oneshot

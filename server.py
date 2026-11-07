@@ -16,16 +16,26 @@ import json
 import os
 import shutil
 from datetime import datetime
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 # ── Rutas ──────────────────────────────────────────────────────────────────
-BASE_DIR  = Path(__file__).parent
-DATA_DIR  = BASE_DIR / "Data"
-WEB_FILE  = BASE_DIR / "tiktok-curator.html"
+BASE_DIR      = Path(__file__).parent
+DATA_DIR      = BASE_DIR / "Data"
+WEB_FILE      = BASE_DIR / "tiktok-curator.html"
+MANIFEST_FILE = BASE_DIR / "manifest.json"
+SW_FILE       = BASE_DIR / "sw.js"
+ICONS_DIR     = BASE_DIR / "icons"
 
 DATA_DIR.mkdir(exist_ok=True)
+
+# Archivos estáticos servidos tal cual, cada uno con su content-type.
+# Necesarios para que la web sea instalable como PWA (Añadir a pantalla de inicio).
+STATIC_FILES = {
+    "/manifest.json": (MANIFEST_FILE, "application/manifest+json"),
+    "/sw.js":         (SW_FILE, "application/javascript"),
+}
 
 
 def safe_path(filename: str) -> Path | None:
@@ -37,6 +47,12 @@ def safe_path(filename: str) -> Path | None:
 
 
 class Handler(BaseHTTPRequestHandler):
+
+    # Sin esto, una conexión colgada (móvil que se queda abierto, red que
+    # corta a medias, etc.) se queda esperando datos para siempre. Al ser
+    # un servidor de un solo hilo por defecto, eso bloqueaba TODA la web
+    # para el resto de usuarios hasta reiniciar el servicio manualmente.
+    timeout = 30
 
     def log_message(self, fmt, *args):
         # Log limpio sin spam de requests estáticos
@@ -75,6 +91,43 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", len(body))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        # ── PWA: manifest.json / sw.js ───────────────────────────────────────
+        if path in STATIC_FILES:
+            fpath, content_type = STATIC_FILES[path]
+            if not fpath.exists():
+                self.send_error_json(404, f"No se encontró {fpath.name}")
+                return
+            body = fpath.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", f"{content_type}; charset=utf-8")
+            self.send_header("Content-Length", len(body))
+            # El service worker debe controlar todo el scope ("/"); sin esta
+            # cabecera el navegador lo restringiría a la carpeta donde vive.
+            if path == "/sw.js":
+                self.send_header("Service-Worker-Allowed", "/")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        # ── PWA: iconos ────────────────────────────────────────────────────
+        if path.startswith("/icons/"):
+            name = Path(unquote(path)).name
+            if not name.endswith(".png") or ".." in name or "/" in name:
+                self.send_error_json(400, "Nombre de icono no válido")
+                return
+            fpath = ICONS_DIR / name
+            if not fpath.exists():
+                self.send_error_json(404, f"Icono no encontrado: {name}")
+                return
+            body = fpath.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", len(body))
+            self.send_header("Cache-Control", "public, max-age=604800")
             self.end_headers()
             self.wfile.write(body)
             return
@@ -216,7 +269,11 @@ def main():
                         help="0.0.0.0 = accesible desde la red local")
     args = parser.parse_args()
 
-    server = HTTPServer((args.host, args.port), Handler)
+    # ThreadingHTTPServer: cada conexión se atiende en su propio hilo, así
+    # una petición lenta o un cliente colgado no bloquea al resto (con el
+    # HTTPServer de un solo hilo anterior, eso dejaba la web entera inaccesible
+    # hasta reiniciar el servicio).
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
 
     print("\n" + "═" * 52)
     print("  TikCurator — Servidor local")

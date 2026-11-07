@@ -1,0 +1,28 @@
+# ── Secretos y credenciales ─────────────────────────────────────────────
+# Nunca subir cookies de sesión, tokens ni perfiles de navegador.
+Credenciales/*
+!Credenciales/telegram_config.example.json
+
+# Perfiles de navegador usados para login (por si se copian dentro del repo)
+chrome_profile_tiktok/
+firefox_profile_tiktok/
+chrome_login_temp/
+
+# ── Datos voluminosos / generados ───────────────────────────────────────
+# Los JSON de Data/*.json SÍ se versionan (estado de curación).
+# Los backups automáticos y los vídeos no.
+Data/backups/
+Videos/*
+!Videos/.gitkeep
+logs/
+*.log
+
+# ── Entornos y caché ───────────────────────────────────────────────────
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Copias de seguridad manuales
+*.bak_*
+*~

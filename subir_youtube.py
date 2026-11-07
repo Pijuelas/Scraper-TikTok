@@ -8,6 +8,7 @@ import socket
 import subprocess
 import sys
 import time
+import unicodedata
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Optional, List, Dict, Any
@@ -60,8 +61,16 @@ DEFAULT_TIMEOUT = 20_000  # ms
 CDP_PORT = 9223
 
 # Configuración de programación
-SCHEDULE_INTERVAL_HOURS = 1  # 1 video por hora
-SCHEDULE_WINDOW_DAYS = 14    # 2 semanas de planificación
+# NOTA: estas horas se calculan sobre datetime UTC internamente. España está en
+# CEST (UTC+2) ahora mismo, así que START_HOUR=12 UTC = 14:00 hora de Madrid.
+# Slots resultantes en hora española: 14:00, 16:00, 18:00, 20:00, 22:00.
+# (Cuando termine el horario de verano y España pase a CET/UTC+1, estas horas
+# se desplazarán 1h antes salvo que se reajuste START_HOUR.)
+SCHEDULE_START_HOUR = 12       # primera subida del día (UTC) -> 14:00 hora de Madrid
+SCHEDULE_SLOTS_PER_DAY = 5     # subidas por día: 14:00, 16:00, 18:00, 20:00, 22:00 (hora de Madrid)
+SCHEDULE_INTERVAL_HOURS = 2    # separación entre subidas (horas)
+SCHEDULE_END_HOUR = SCHEDULE_START_HOUR + SCHEDULE_INTERVAL_HOURS * SCHEDULE_SLOTS_PER_DAY  # hora tope (UTC) antes de pasar al día siguiente
+SCHEDULE_WINDOW_DAYS = 14      # 2 semanas de planificación
 
 for _d in (CREDENCIALES, LOGS_DIR, SCHEDULE_FILE.parent):
     _d.mkdir(parents=True, exist_ok=True)
@@ -162,63 +171,60 @@ class UploadScheduler:
             log.info(f"Limpieza: {original_count - len(self.data['scheduled_uploads'])} registros antiguos eliminados")
             self._save()
     
+    @staticmethod
+    def _slot_en_rejilla(earliest: datetime) -> datetime:
+        """Primer hueco de la rejilla diaria (START, START+INTERVAL, ...) no anterior a `earliest`."""
+        horas = [SCHEDULE_START_HOUR + i * SCHEDULE_INTERVAL_HOURS for i in range(SCHEDULE_SLOTS_PER_DAY)]
+        dia = earliest.replace(hour=0, minute=0, second=0, microsecond=0)
+        while True:
+            for h in horas:
+                slot = dia.replace(hour=h)
+                if slot >= earliest:
+                    return slot
+            dia += timedelta(days=1)
+
     def get_next_available_slot(self) -> datetime:
         """
-        Calcula la próxima hora disponible para subir.
-        
-        Reglas:
-        - Mínimo 2 horas en el futuro desde ahora
-        - Redondea a la hora en punto
-        - Si son las 23:00 o más, pasa al día siguiente a las 19:00
-        - Si no hay programaciones: día siguiente a las 19:00
-        - Si hay programaciones: siguiente hora (1 hora después)
+        Calcula la próxima hora disponible para subir: el primer hueco de la
+        rejilla diaria que esté al menos 2 horas en el futuro y un intervalo
+        después de la última programación. Antes se calculaba redondeando y,
+        si caía pasada la medianoche UTC (p.ej. una ejecución de recuperación
+        tras un reinicio), programaba de madrugada.
         """
         now = datetime.now(timezone.utc)
-        
-        # Si no hay programaciones, usar el día siguiente a las 19:00
-        if not self.data['scheduled_uploads']:
-            next_day = now + timedelta(days=1)
-            next_slot = next_day.replace(hour=19, minute=0, second=0, microsecond=0)
-            
-            if next_slot < now:
-                next_slot = next_slot + timedelta(days=1)
-            
-            log.debug(f"📅 Primer slot (sin programaciones): {next_slot.strftime('%Y-%m-%d %H:%M')}")
-            return next_slot
-        
-        # Obtener la última hora programada
-        last_entry = self.data['scheduled_uploads'][-1]
-        last_time = datetime.fromisoformat(last_entry['scheduled_time'])
-        
-        # Calcular el próximo slot: última hora + 1 hora
-        next_slot = last_time + timedelta(hours=SCHEDULE_INTERVAL_HOURS)
-        
-        # Verificar si el próximo slot es antes de ahora (mínimo 2 horas en el futuro)
-        min_time = now + timedelta(hours=2)
-        if next_slot < min_time:
-            next_slot = min_time
-        
-        # Redondear a la hora en punto
-        rounded_hour = next_slot.replace(minute=0, second=0, microsecond=0)
-        if rounded_hour < next_slot:
-            rounded_hour = rounded_hour + timedelta(hours=1)
-        next_slot = rounded_hour
-        
-        # Verificar que no sea antes de las 19:00 del día actual
-        today_19 = now.replace(hour=19, minute=0, second=0, microsecond=0)
-        if next_slot < today_19:
-            next_slot = today_19
-        elif next_slot.hour >= 23 and next_slot.day == now.day:
-            next_slot = (now + timedelta(days=1)).replace(hour=19, minute=0, second=0, microsecond=0)
-        
-        # Si el slot es a las 23:00 o más, sumar un día
-        if next_slot.hour >= 23:
-            next_slot = next_slot + timedelta(days=1)
-            next_slot = next_slot.replace(hour=19, minute=0, second=0, microsecond=0)
-        
+        earliest = now + timedelta(hours=2)
+
+        if self.data['scheduled_uploads']:
+            # Última hora programada (la mayor, no la última de la lista)
+            last_time = max(datetime.fromisoformat(e['scheduled_time'])
+                            for e in self.data['scheduled_uploads'])
+            earliest = max(earliest, last_time + timedelta(hours=SCHEDULE_INTERVAL_HOURS))
+
+        next_slot = self._slot_en_rejilla(earliest)
         log.debug(f"📅 Próximo slot disponible: {next_slot.strftime('%Y-%m-%d %H:%M')}")
         return next_slot
-    
+
+    def huecos_libres_hasta(self, limite: datetime) -> int:
+        """Huecos de la rejilla aún sin programar entre el próximo disponible y `limite`."""
+        n = 0
+        slot = self.get_next_available_slot()
+        while slot <= limite:
+            n += 1
+            slot = self._slot_en_rejilla(slot + timedelta(hours=SCHEDULE_INTERVAL_HOURS))
+        return n
+
+    def subidas_ultimas_24h(self) -> int:
+        """Vídeos subidos a YouTube (no publicados: subidos) en las últimas 24 horas."""
+        corte = datetime.now(timezone.utc) - timedelta(hours=24)
+        n = 0
+        for e in self.data['scheduled_uploads']:
+            try:
+                if datetime.fromisoformat(e.get('upload_time', '')) >= corte:
+                    n += 1
+            except ValueError:
+                pass
+        return n
+
     def get_window_remaining(self) -> int:
         now = datetime.now(timezone.utc)
         window_end = now + timedelta(days=SCHEDULE_WINDOW_DAYS)
@@ -258,9 +264,9 @@ class UploadScheduler:
             log.warning(f"⚠️ Hora programada {scheduled_time} es demasiado pronto, ajustando...")
             scheduled_time = self.get_next_available_slot()
         
-        if scheduled_time.hour >= 23:
+        if scheduled_time.hour >= SCHEDULE_END_HOUR:
             scheduled_time = scheduled_time + timedelta(days=1)
-            scheduled_time = scheduled_time.replace(hour=19, minute=0, second=0, microsecond=0)
+            scheduled_time = scheduled_time.replace(hour=SCHEDULE_START_HOUR, minute=0, second=0, microsecond=0)
         
         entry = {
             'video_id': video_id,
@@ -307,8 +313,15 @@ class UploadScheduler:
 #  FUNCIONES PARA TRABAJAR CON TU ESTRUCTURA JSON
 # ══════════════════════════════════════════════════════════════════════════
 
-def obtener_tags_globales(data: Dict[str, Any]) -> List[str]:
-    """Extrae los nombres de tags de _tags en el JSON."""
+def obtener_tags_globales(data: Any) -> List[str]:
+    """Extrae los nombres de tags de _tags en el JSON.
+
+    `data` puede ser una lista plana de vídeos (formato real de Data/*.json,
+    sin concepto de tags globales) o un diccionario con clave "_tags".
+    """
+    if not isinstance(data, dict):
+        return []
+
     tags_globales = []
     for tag in data.get("_tags", []):
         if isinstance(tag, dict) and "name" in tag:
@@ -356,6 +369,59 @@ def video_esta_descargado(video: Dict[str, Any], json_path: Path) -> bool:
     return False
 
 
+def _limpiar_nombre_archivo(texto: str) -> str:
+    """Misma limpieza que limpiar_nombre() de Downloader.py (debe coincidir)."""
+    texto = re.sub(r'[\\/*?:"<>|]', "", texto)
+    texto = re.sub(r"\s+", " ", texto).strip()
+    return texto[:150]
+
+
+def localizar_mp4(video: Dict[str, Any], json_path: Path) -> Optional[Path]:
+    """Busca el MP4 descargado de un vídeo en Videos/<keyword>/.
+
+    Primero reconstruye el nombre exacto que genera Downloader.py
+    ("*tag* - <título limpio>.mp4"), ya que el título crudo puede llevar
+    caracteres (?, ", espacios finales...) que no están en el nombre de
+    archivo. Si no, prueba por ID y por título, aceptando una coincidencia
+    parcial solo si es única (para no subir el vídeo equivocado).
+    """
+    carpeta = VIDEOS_DIR / json_path.stem
+    if not carpeta.is_dir():
+        return None
+    archivos = list(carpeta.glob("*.mp4"))
+    if not archivos:
+        return None
+
+    video_id = str(video.get("id", ""))
+    titulo = _limpiar_nombre_archivo(video.get("title") or "")
+    tags = [t.get("name", "") if isinstance(t, dict) else str(t) for t in (video.get("tags") or [])]
+    prefijo = " ".join(f"*{_limpiar_nombre_archivo(t)}*" for t in tags)
+
+    # Nombre actual (título vacío → ID) y el antiguo (título vacío → "")
+    esperados = []
+    for t in (titulo or video_id, titulo):
+        esperados.append(f"{prefijo} - {t}" if prefijo else t)
+
+    por_stem = {unicodedata.normalize("NFC", " ".join(mp4.stem.split())): mp4 for mp4 in archivos}
+    for nombre in esperados:
+        nombre = unicodedata.normalize("NFC", " ".join(nombre.split()))
+        if nombre and nombre in por_stem:
+            return por_stem[nombre]
+
+    if video_id:
+        por_id = [mp4 for mp4 in archivos if video_id in mp4.stem]
+        if len(por_id) == 1:
+            return por_id[0]
+
+    if titulo:
+        titulo_n = unicodedata.normalize("NFC", titulo)
+        parciales = [mp4 for stem, mp4 in por_stem.items() if titulo_n in stem]
+        if len(parciales) == 1:
+            return parciales[0]
+
+    return None
+
+
 def video_ya_subido(video: Dict[str, Any]) -> bool:
     """Verifica si el video ya fue subido."""
     if "uploaded" in video:
@@ -388,13 +454,20 @@ def obtener_descripcion_video(video: Dict[str, Any]) -> str:
     return desc
 
 
-def guardar_video_actualizado(json_path: Path, data: Dict[str, Any], video_actualizado: Dict[str, Any]):
-    """Guarda el video actualizado en el JSON manteniendo la estructura original."""
-    for i, video in enumerate(data.get("videos", [])):
+def guardar_video_actualizado(json_path: Path, data: Any, video_actualizado: Dict[str, Any]):
+    """Guarda el video actualizado en el JSON manteniendo la estructura original.
+
+    `data` puede ser una lista plana de vídeos (formato real de Data/*.json)
+    o un diccionario con clave "videos" — se detecta y se respeta la
+    estructura original al reescribir el archivo.
+    """
+    videos_list = data if isinstance(data, list) else data.setdefault("videos", [])
+
+    for i, video in enumerate(videos_list):
         if video.get("id") == video_actualizado.get("id"):
-            data["videos"][i] = video_actualizado
+            videos_list[i] = video_actualizado
             break
-    
+
     with open(json_path, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
@@ -1290,7 +1363,8 @@ def cargar_cola():
     return sorted(DATA_DIR.glob("*.json"))
 
 
-def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: Optional[int] = None):
+def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: Optional[int] = None,
+                  horizonte_dias: Optional[int] = None, max_subidas_24h: Optional[int] = None):
     """Procesa la cola de videos con programación automática."""
     
     # Limpiar errores previos
@@ -1298,7 +1372,25 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
     
     scheduler = UploadScheduler(SCHEDULE_FILE)
     log.info(scheduler.get_schedule_summary())
-    
+
+    # Con horizonte y/o tope de 24 h la ejecución es idempotente: se puede
+    # lanzar al arrancar el equipo, tras cada descarga o a mano, y solo sube
+    # lo necesario para cubrir los huecos libres, sin pasarse del tope diario.
+    if horizonte_dias is not None:
+        hoy = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+        limite = hoy + timedelta(days=horizonte_dias + 1) - timedelta(seconds=1)
+        libres = scheduler.huecos_libres_hasta(limite)
+        log.info(f"🗓️ Huecos libres hasta {limite.strftime('%d/%m %H:%M')} UTC: {libres}")
+        max_uploads = libres if max_uploads is None else min(max_uploads, libres)
+    if max_subidas_24h is not None:
+        hechas = scheduler.subidas_ultimas_24h()
+        restantes = max(0, max_subidas_24h - hechas)
+        log.info(f"📈 Subidas en las últimas 24 h: {hechas}/{max_subidas_24h}")
+        max_uploads = restantes if max_uploads is None else min(max_uploads, restantes)
+    if max_uploads is not None and max_uploads <= 0:
+        log.info("✅ Programación cubierta (o tope diario alcanzado): nada que subir ahora")
+        return 0, 0
+
     cola = cargar_cola()
     if not cola:
         log.info("No hay archivos JSON para procesar.")
@@ -1365,7 +1457,22 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
             log.warning(f"⏭️ '{titulo}' - no se puede programar (ventana llena)")
             notificar_no_hay_espacio()
             continue
-        
+
+        # Comprobar el MP4 aquí, antes del límite por ejecución: si no, unos
+        # pocos vídeos sin archivo ocupan todos los huecos y bloquean la cola
+        # noche tras noche.
+        video_path = localizar_mp4(video, item['json_path'])
+        if video_path is None:
+            log.warning(f"⏭️ '{titulo}' (ID: {video_id}) - marcado como descargado pero sin MP4; "
+                        f"se marca para que Downloader.py lo vuelva a bajar")
+            video["downloaded"] = False
+            try:
+                guardar_video_actualizado(item['json_path'], item['data'], video)
+            except Exception as e:
+                log.error(f"No se pudo guardar {item['json_path'].name}: {e}")
+            continue
+
+        item['video_path'] = video_path
         videos_a_subir.append(item)
 
     if max_uploads is not None and len(videos_a_subir) > max_uploads:
@@ -1403,57 +1510,21 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
             video_id = video.get('id', 'desconocido')
             video_title = obtener_titulo_video(video)
             
-            carpeta_videos = VIDEOS_DIR / json_path.stem
-            video_path = None
-            
-            video_title_limpio = " ".join(video_title.split())
-            archivos_mp4 = list(carpeta_videos.glob("*.mp4"))
-            
-            if archivos_mp4:
-                log.debug(f"📁 Buscando en {carpeta_videos} ({len(archivos_mp4)} archivos)")
-                
-                for mp4 in archivos_mp4:
-                    if video_id in mp4.stem:
-                        video_path = mp4
-                        log.info(f"✅ Encontrado por ID: {mp4.name}")
-                        break
-                
-                if not video_path:
-                    for mp4 in archivos_mp4:
-                        mp4_stem = " ".join(mp4.stem.split())
-                        if mp4_stem == video_title_limpio:
-                            video_path = mp4
-                            log.info(f"✅ Encontrado por título exacto: {mp4.name}")
-                            break
-                
-                if not video_path:
-                    for mp4 in archivos_mp4:
-                        mp4_stem = mp4.stem
-                        if video_title_limpio in mp4_stem:
-                            video_path = mp4
-                            log.info(f"✅ Encontrado por coincidencia parcial: {mp4.name}")
-                            break
-                
-                if not video_path:
-                    primeras_palabras = " ".join(video_title_limpio.split()[:3])
-                    if primeras_palabras:
-                        for mp4 in archivos_mp4:
-                            if primeras_palabras.lower() in mp4.stem.lower():
-                                video_path = mp4
-                                log.info(f"✅ Encontrado por primeras palabras: {mp4.name}")
-                                break
-
-            if video_path is None:
+            video_path = item['video_path']
+            carpeta_videos = video_path.parent
+            if not video_path.exists():
+                # p.ej. dos vídeos con el mismo título comparten nombre de
+                # archivo y el otro ya se subió (y se borró) en esta ejecución
                 log.warning(f"No se encontró archivo MP4 para '{video_title}' (ID: {video_id})")
-                if archivos_mp4:
-                    log.debug("📂 Archivos disponibles en la carpeta:")
-                    for archivo in archivos_mp4[:5]:
-                        log.debug(f"  - {archivo.name}")
-                    if len(archivos_mp4) > 5:
-                        log.debug(f"  ... y {len(archivos_mp4) - 5} más")
+                video["downloaded"] = False
+                try:
+                    guardar_video_actualizado(json_path, data, video)
+                except Exception as e:
+                    log.error(f"No se pudo guardar {json_path.name}: {e}")
                 fallidos += 1
                 notificar_error(video_title, "Archivo MP4 no encontrado")
                 continue
+            log.info(f"✅ Archivo: {video_path.name}")
 
             try:
                 scheduled_time = scheduler.get_next_available_slot()
@@ -1515,8 +1586,12 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
                     video["intentos"] = 0
                 video["intentos"] += 1
                 video["last_error"] = str(e)
-                
-                guardar_video_actualizado(json_path, data, video)
+
+                try:
+                    guardar_video_actualizado(json_path, data, video)
+                except Exception as e2:
+                    log.error(f"No se pudo guardar el estado de fallo de '{video_title}': {e2}")
+                    notificar_error_general(str(e2), f"Guardando estado tras fallo: {video_title}")
 
         save_cookies(context)
         browser.close()
@@ -1621,6 +1696,10 @@ Ejemplos:
     parser.add_argument("--status", action="store_true", help="Mostrar estado de la programación")
     parser.add_argument("--max-intentos", type=int, default=3)
     parser.add_argument("--max-uploads", type=int, default=None, help="Máximo de vídeos a intentar subir en esta ejecución")
+    parser.add_argument("--horizonte-dias", type=int, default=None,
+                        help="Solo rellenar huecos libres hasta el final del día de hoy + N (0 = solo hoy)")
+    parser.add_argument("--max-subidas-24h", type=int, default=None,
+                        help="Tope de vídeos subidos a YouTube en cualquier ventana de 24 horas")
     args = parser.parse_args()
 
     if args.login:
@@ -1636,7 +1715,8 @@ Ejemplos:
 
     subidos, fallidos = procesar_cola(
         headless=not args.headed, debug=args.debug, max_intentos=args.max_intentos,
-        max_uploads=args.max_uploads
+        max_uploads=args.max_uploads, horizonte_dias=args.horizonte_dias,
+        max_subidas_24h=args.max_subidas_24h,
     )
 
     print("\n" + "═" * 50)

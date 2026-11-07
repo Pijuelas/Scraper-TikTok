@@ -1,8 +1,9 @@
 [Unit]
-Description=Ejecuta el uploader de TikTok a YouTube (22:00)
+Description=Ejecuta el uploader de TikTok a YouTube (22:00 y al arrancar)
 
 [Timer]
 OnCalendar=*-*-* 22:00:00
+OnBootSec=10min
 Persistent=true
 RandomizedDelaySec=120
 

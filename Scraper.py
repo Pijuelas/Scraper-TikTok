@@ -479,6 +479,7 @@ def scrape_from_dom(page, limit: int) -> list[dict]:
                         "id": vid_id, "url": full_url, "title": desc[:120] or "Sin título",
                         "description": desc, "views": 0, "likes": 0, "shares": 0, "saves": None,
                         "publish_date": "",
+                        "creator_name": creator, "creator_id": creator.lstrip("@"),
                         "status": "pending", "notes": "", 
                         "seen": False,
                     })
@@ -517,6 +518,7 @@ def normalize_api_item(item: dict) -> dict | None:
             "views": n("playCount","play_count"), "likes": n("diggCount","digg_count"),
             "shares": n("shareCount","share_count"), "saves": n("collectCount","collect_count") or None,
             "publish_date": pub, 
+            "creator_name": cname, "creator_id": cname.lstrip("@"),
             "status": "pending", "notes": "",
             "seen": False,
         }

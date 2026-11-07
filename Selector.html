@@ -1090,6 +1090,11 @@ async function loadFile(evt){
         showToast('Formato JSON no reconocido', 'error'); return;
       }
       videos = data.map(v => ({
+        // Preserve any pipeline bookkeeping fields (downloaded, uploaded,
+        // youtube_url, upload_date, scheduled_time, scheduled, intentos,
+        // last_error, ...) written by Downloader.py/subir_youtube.py — the
+        // curator must never silently drop fields it doesn't know about.
+        ...v,
         id: v.id||String(Math.random()).slice(2), url: v.url||'', title: v.title??'',
         description: v.description??'', views: v.views??v.play_count??0,
         likes: v.likes??v.like_count??0, shares: v.shares??v.share_count??0,
@@ -1242,6 +1247,13 @@ function toExportObject(v) {
     // Preserve the value exactly as stored — empty string stays '', null stays null.
     // No placeholder text, no coercion.
     out[key] = v[key] !== undefined ? v[key] : (key === 'seen' ? false : null);
+  }
+  // Never silently drop fields outside our known schema — pipeline
+  // bookkeeping (downloaded, uploaded, youtube_url, upload_date,
+  // scheduled_time, scheduled, intentos, last_error, ...) must survive
+  // a save made from the curator.
+  for (const key of Object.keys(v)) {
+    if (!(key in out)) out[key] = v[key];
   }
   return out;
 }

@@ -16,6 +16,22 @@ FUENTE = "Downloader"
 _YTDLP_EN_VENV = os.path.join(os.path.dirname(sys.executable), "yt-dlp")
 YTDLP_BIN = _YTDLP_EN_VENV if os.path.isfile(_YTDLP_EN_VENV) else "yt-dlp"
 
+# Errores de yt-dlp que no se arreglan reintentando: el vídeo se desactiva
+# (download_skipped) a la primera para que no se reintente cada 3 horas.
+ERRORES_PERMANENTES = [
+    "IP address is blocked from accessing this post",
+    "Video not available",
+    "Video unavailable",
+    "This video is private",
+    "This post is private",
+    "has been removed",
+    "has been deleted",
+    "Unsupported URL",
+]
+# Cualquier otro error: se desactiva tras este número de fallos seguidos
+# (con el timer cada 3 h, ~15 h reintentando).
+MAX_INTENTOS_DESCARGA = 5
+
 # Notificaciones de error por Telegram — compartido con Scraper.py y
 # subir_youtube.py (mismas plantillas en Data/Parametros/errores.json).
 try:
@@ -80,6 +96,11 @@ def procesar_archivo(archivo):
         v for v in videos
         if v.get("status", "").lower() == "approved"
         and not v.get("downloaded", False)
+        # Los ya subidos los poda Podador.py a {id, status, uploaded,
+        # youtube_url} (sin "url" ni "downloaded"): no hay nada que bajar.
+        and not v.get("uploaded", False)
+        and not v.get("download_skipped", False)
+        and v.get("url")
     ]
 
     if not pendientes:
@@ -90,7 +111,9 @@ def procesar_archivo(archivo):
     correctos = 0
 
     for indice, video in enumerate(pendientes, start=1):
-        titulo = limpiar_nombre(video.get("title", video.get("id", "sin_titulo")))
+        # Título vacío → usar el ID; si no, todos los vídeos sin título
+        # chocan en el mismo "*tag* - .mp4" y --no-overwrites los da por bajados.
+        titulo = limpiar_nombre(video.get("title") or "") or str(video.get("id", "sin_titulo"))
 
         tags = video.get("tags", [])
         if tags:
@@ -119,14 +142,33 @@ def procesar_archivo(archivo):
 
         if resultado.returncode == 0:
             video["downloaded"] = True
+            video.pop("download_attempts", None)
+            video.pop("download_error", None)
             guardar_json(archivo, datos)
             correctos += 1
             log("  ✓ Descargado correctamente")
         else:
             error_texto = resultado.stderr.strip() or resultado.stdout.strip() or "yt-dlp: fallo desconocido"
-            error_tail = "\n".join(error_texto.splitlines()[-5:])
-            log(f"  ✗ Error al descargar: {error_tail}")
-            notificar_error(titulo, error_tail, fuente=FUENTE)
+            lineas_error = [l for l in error_texto.splitlines() if l.startswith("ERROR")]
+            error_tail = "\n".join(lineas_error[-2:] or error_texto.splitlines()[-5:])
+            intentos = video.get("download_attempts", 0) + 1
+            video["download_attempts"] = intentos
+            video["download_error"] = error_tail[:300]
+            permanente = any(p.lower() in error_texto.lower() for p in ERRORES_PERMANENTES)
+
+            if permanente or intentos >= MAX_INTENTOS_DESCARGA:
+                # Desactivar el vídeo para que no atasque las siguientes
+                # ejecuciones. Para reactivarlo: borrar "download_skipped".
+                motivo = "error permanente" if permanente else f"{intentos} intentos fallidos"
+                video["download_skipped"] = True
+                video["download_skipped_at"] = datetime.now().isoformat(timespec="seconds")
+                log(f"  ⊘ Desactivado ({motivo}): {error_tail}")
+                notificar_error(titulo, f"Vídeo desactivado ({motivo}), no se volverá a intentar:\n{error_tail}",
+                                fuente=FUENTE)
+            else:
+                log(f"  ✗ Error al descargar (intento {intentos}/{MAX_INTENTOS_DESCARGA}): {error_tail}")
+                notificar_error(titulo, error_tail, fuente=FUENTE)
+            guardar_json(archivo, datos)
 
     restantes = len(pendientes) - correctos
     return correctos, restantes

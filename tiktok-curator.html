@@ -2,8 +2,19 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>TikTok Curator</title>
+
+<!-- PWA: instalable en la pantalla de inicio de Android como app standalone -->
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0D0D0F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TikCurator">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+
 <style>
 :root {
   --bg:#0D0D0F; --surface:#131316; --card:#1A1A1F; --border:rgba(255,255,255,0.07);
@@ -289,7 +300,56 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
 ::-webkit-scrollbar{width:4px;}
 ::-webkit-scrollbar-track{background:transparent;}
 ::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:2px;}
-@media(max-width:700px){aside{display:none;}main{padding:12px;}}
+
+/* MOBILE-ONLY CONTROLS (hidden on desktop, shown in the media query below) */
+.btn-mobile-only{display:none;}
+.mobile-tabs{display:none;}
+
+/* ══════════════════════════════════════════════════════════
+   MOBILE — simplified, video-first curation view
+   ══════════════════════════════════════════════════════════ */
+@media(max-width:700px){
+  aside{display:none;}
+  main{padding:10px 10px 28px;}
+
+  /* Compact header: keep only Abrir/Tags/Guardar/Solo-nuevos, no stats pills */
+  header{height:auto;flex-wrap:wrap;row-gap:8px;padding:8px 10px;}
+  .stats-pills{display:none;}
+  .logo-text{font-size:13px;}
+  .header-actions{width:100%;flex-wrap:wrap;gap:6px;}
+  .header-actions .btn{flex:1 1 auto;justify-content:center;padding:9px 6px;font-size:11.5px;}
+  .btn-mobile-only{display:inline-flex;}
+  .btn-desktop-only{display:none;}
+
+  /* Simple status tabs replace the sidebar's Todos/Pendientes/Aprobados/Rechazados */
+  .mobile-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 4px;margin-bottom:10px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .mobile-tabs::-webkit-scrollbar{display:none;}
+  .mobile-tab{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 12px;border-radius:20px;font-size:12.5px;font-weight:600;background:var(--surface);border:1px solid var(--border);color:var(--text-muted);white-space:nowrap;cursor:pointer;}
+  .mobile-tab.active{background:var(--accent-dim);border-color:rgba(255,45,85,0.4);color:var(--accent);}
+  .mobile-tab .mtab-count{font-family:var(--font-mono);font-size:10px;opacity:0.75;}
+
+  /* No sort/grouping controls on mobile — keep it simple */
+  .sort-bar{display:none;}
+
+  /* One big card per row, video-first */
+  .video-grid{grid-template-columns:1fr;gap:18px;}
+  .rank-badge{display:none;}
+  .embed-container{max-height:min(72vh,640px);}
+
+  /* Strip stats/metrics down to the bare minimum: just views + likes numbers */
+  .metric-panel{padding:8px 10px;gap:0;}
+  .metric-big{padding:6px 8px;}
+  .metric-big-value{font-size:15px;}
+  .bar-wrap,.metric-secondary,.score-row,.eng-row{display:none;}
+
+  /* Drop secondary text — keep title, creator, tags, actions */
+  .pub-date,.card-desc,.notes-area{display:none;}
+
+  /* Bigger, simpler approve/reject/pending buttons */
+  .card-actions{padding:10px;gap:6px;}
+  .card-actions .btn{padding:13px 6px;font-size:13px;font-weight:700;min-width:0;}
+  .card-actions .btn svg{width:15px;height:15px;}
+}
 </style>
 </head>
 <body>
@@ -312,7 +372,10 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
     <button class="btn btn-ghost" onclick="openFileModal()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Abrir JSON
     </button>
-    <button class="btn btn-ghost" onclick="openExportModal()">
+    <button class="btn btn-ghost btn-mobile-only" onclick="openTagModal()" title="Gestionar y filtrar etiquetas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41L13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>Tags
+    </button>
+    <button class="btn btn-ghost btn-desktop-only" onclick="openExportModal()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Exportar
     </button>
     <button class="btn btn-ghost" id="btnSave" onclick="saveToFile()" style="display:none" title="Sobreescribir archivo en el servidor (Ctrl+S)">
@@ -322,7 +385,7 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
     <button class="btn btn-ghost" id="btnToggleSeen" onclick="toggleShowAll()" title="Alternar entre vídeos nuevos y todos">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span id="toggleSeenLabel">Solo nuevos</span>
     </button>
-    <button class="btn btn-primary" id="btnDemo" onclick="loadDemo()">
+    <button class="btn btn-primary btn-desktop-only" id="btnDemo" onclick="loadDemo()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>Demo
     </button>
   </div>
@@ -336,19 +399,19 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
   </div>
   <div class="sidebar-section">
     <div class="sidebar-label">Estado</div>
-    <button class="nav-item active" id="nav-all" onclick="setFilter('all')">
+    <button class="nav-item active" id="nav-all" data-filter="all" onclick="setFilter('all')">
       <span class="nav-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Todos</span>
       <span class="nav-count" id="cnt-all">0</span>
     </button>
-    <button class="nav-item" id="nav-pending" onclick="setFilter('pending')">
+    <button class="nav-item" id="nav-pending" data-filter="pending" onclick="setFilter('pending')">
       <span class="nav-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Pendientes</span>
       <span class="nav-count" id="cnt-pending">0</span>
     </button>
-    <button class="nav-item" id="nav-approved" onclick="setFilter('approved')">
+    <button class="nav-item" id="nav-approved" data-filter="approved" onclick="setFilter('approved')">
       <span class="nav-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Aprobados</span>
       <span class="nav-count" id="cnt-approved">0</span>
     </button>
-    <button class="nav-item" id="nav-rejected" onclick="setFilter('rejected')">
+    <button class="nav-item" id="nav-rejected" data-filter="rejected" onclick="setFilter('rejected')">
       <span class="nav-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Rechazados</span>
       <span class="nav-count" id="cnt-rejected">0</span>
     </button>
@@ -431,6 +494,12 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
 </aside>
 
 <main>
+  <div class="mobile-tabs" id="mobileTabs">
+    <button class="mobile-tab active" data-filter="all" onclick="setFilter('all')">Todos <span class="mtab-count" id="mcnt-all">0</span></button>
+    <button class="mobile-tab" data-filter="pending" onclick="setFilter('pending')">Pendientes <span class="mtab-count" id="mcnt-pending">0</span></button>
+    <button class="mobile-tab" data-filter="approved" onclick="setFilter('approved')">Aprobados <span class="mtab-count" id="mcnt-approved">0</span></button>
+    <button class="mobile-tab" data-filter="rejected" onclick="setFilter('rejected')">Rechazados <span class="mtab-count" id="mcnt-rejected">0</span></button>
+  </div>
   <div class="main-toolbar">
     <div class="toolbar-left">
       <span class="page-title" id="pageTitle">Todos los vídeos</span>
@@ -525,6 +594,30 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
     </div>
   </div>
 </div>
+
+<!-- MOBILE TAG MANAGER MODAL (desktop uses the sidebar instead) -->
+<div class="modal-overlay" id="tagModal" onclick="if(event.target===this)closeTagModal()">
+  <div class="modal" style="max-width:420px;">
+    <button class="modal-close" onclick="closeTagModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <h2>Etiquetas</h2>
+    <div class="tag-define-row">
+      <input class="tag-name-input" id="newTagNameM" type="text" placeholder="Nombre del tag" maxlength="20"
+        onkeydown="if(event.key==='Enter')createGlobalTag('M')">
+      <input class="tag-color-input" id="newTagColorM" type="color" value="#00F2EA" title="Color">
+      <button class="btn btn-ghost" style="padding:5px 10px;font-size:11px;" onclick="createGlobalTag('M')">+</button>
+    </div>
+    <div class="global-tags-list" id="globalTagsListM" style="margin-bottom:16px;">
+      <span style="font-size:10px;color:var(--text-faint)">Ningún tag creado aún</span>
+    </div>
+    <div class="sidebar-label" style="margin-bottom:7px;">Filtrar por tag</div>
+    <div id="tagFilterChipsM" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px;">
+      <span style="font-size:10px;color:var(--text-faint)">Sin tags aún</span>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -845,6 +938,14 @@ function updateCounts(){
   document.getElementById('cnt-approved').textContent=ap;
   document.getElementById('cnt-pending').textContent=pe;
   document.getElementById('cnt-rejected').textContent=re;
+  // Mirror counts into the mobile status tabs, if present
+  const mAll=document.getElementById('mcnt-all');
+  if(mAll){
+    mAll.textContent=t;
+    document.getElementById('mcnt-approved').textContent=ap;
+    document.getElementById('mcnt-pending').textContent=pe;
+    document.getElementById('mcnt-rejected').textContent=re;
+  }
   const un=videos.filter(v=>!v.seen).length;
   document.getElementById('hTotal').textContent=t;
   document.getElementById('hUnseen').textContent=un;
@@ -998,9 +1099,9 @@ function removeTagFromVideo(videoId, tagName) {
   markDirty();
 }
 
-function createGlobalTag() {
-  const input = document.getElementById('newTagName');
-  const colorInput = document.getElementById('newTagColor');
+function createGlobalTag(suffix = '') {
+  const input = document.getElementById('newTagName' + suffix);
+  const colorInput = document.getElementById('newTagColor' + suffix);
   const name = input.value.trim();
   if (!name) { showToast('Escribe un nombre para el tag', 'error'); return; }
   if (globalTags.find(t => t.name === name)) { showToast('Ese tag ya existe', 'error'); return; }
@@ -1023,27 +1124,31 @@ function deleteGlobalTag(name) {
 }
 
 function renderGlobalTagManager() {
-  const el = document.getElementById('globalTagsList');
-  if (el) {
-    el.innerHTML = globalTags.length
-      ? globalTags.map(t => `
-          <span class="tag-pill" style="background:${t.color}22;border-color:${t.color}55;color:${t.color};cursor:default">
-            ${t.name}
-            <span class="tag-x" onclick="deleteGlobalTag('${t.name}')" title="Eliminar tag" style="cursor:pointer">×</span>
-          </span>`).join('')
-      : '<span style="font-size:10px;color:var(--text-faint)">Ningún tag creado aún</span>';
-  }
-  // Update the sidebar filter chips
-  const chips = document.getElementById('tagFilterChips');
-  if (chips) {
-    chips.innerHTML = globalTags.length
-      ? globalTags.map(t => `
-          <span class="tag-pill tag-filter-chip ${filterByTag===t.name?'tag-filter-active':''}"
-            data-tag="${t.name}"
-            style="background:${t.color}22;border-color:${t.color}55;color:${t.color}"
-            onclick="setTagFilter('${t.name}')">${t.name}</span>`).join('')
-      : '<span style="font-size:10px;color:var(--text-faint)">Sin tags aún</span>';
-  }
+  // Same content is mirrored into the desktop sidebar AND the mobile
+  // "Tags" modal (#…M ids) so both stay in sync from one render call.
+  const listHtml = globalTags.length
+    ? globalTags.map(t => `
+        <span class="tag-pill" style="background:${t.color}22;border-color:${t.color}55;color:${t.color};cursor:default">
+          ${t.name}
+          <span class="tag-x" onclick="deleteGlobalTag('${t.name}')" title="Eliminar tag" style="cursor:pointer">×</span>
+        </span>`).join('')
+    : '<span style="font-size:10px;color:var(--text-faint)">Ningún tag creado aún</span>';
+  ['globalTagsList', 'globalTagsListM'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = listHtml;
+  });
+
+  const chipsHtml = globalTags.length
+    ? globalTags.map(t => `
+        <span class="tag-pill tag-filter-chip ${filterByTag===t.name?'tag-filter-active':''}"
+          data-tag="${t.name}"
+          style="background:${t.color}22;border-color:${t.color}55;color:${t.color}"
+          onclick="setTagFilter('${t.name}')">${t.name}</span>`).join('')
+    : '<span style="font-size:10px;color:var(--text-faint)">Sin tags aún</span>';
+  ['tagFilterChips', 'tagFilterChipsM'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = chipsHtml;
+  });
 }
 
 function setTagFilter(name) {
@@ -1057,8 +1162,9 @@ function setTagFilter(name) {
 
 function setFilter(f){
   currentFilter=f;
-  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
-  document.getElementById('nav-'+f).classList.add('active');
+  // Toggles active state on both the desktop sidebar nav items AND the
+  // mobile status tabs — both carry a matching data-filter attribute.
+  document.querySelectorAll('[data-filter]').forEach(el=>el.classList.toggle('active', el.dataset.filter===f));
   const lbl={all:'Todos los vídeos',approved:'Vídeos aprobados',pending:'Pendientes de revisión',rejected:'Vídeos rechazados'};
   document.getElementById('pageTitle').textContent=lbl[f]||f;
   renderAll();
@@ -1133,6 +1239,11 @@ async function loadFileFromServer(filename) {
     else { showToast('Formato JSON no reconocido', 'error'); return; }
 
     videos = data.map(v => ({
+      // Preserve any pipeline bookkeeping fields (downloaded, uploaded,
+      // youtube_url, upload_date, scheduled_time, scheduled, intentos,
+      // last_error, ...) written by Downloader.py/subir_youtube.py — the
+      // curator must never silently drop fields it doesn't know about.
+      ...v,
       id: v.id||String(Math.random()).slice(2), url: v.url||'', title: v.title??'',
       description: v.description??'', views: v.views??v.play_count??0,
       likes: v.likes??v.like_count??0, shares: v.shares??v.share_count??0,
@@ -1293,6 +1404,8 @@ function loadDemo(){
 // ══════════════════════════════════════════════════════════
 function openExportModal(){document.getElementById('exportModal').classList.add('open');}
 function closeExportModal(){document.getElementById('exportModal').classList.remove('open');}
+function openTagModal(){document.getElementById('tagModal').classList.add('open');}
+function closeTagModal(){document.getElementById('tagModal').classList.remove('open');}
 // Field order matches exactly what the scraper writes, so files round-trip
 // cleanly between scraper.py and TikCurator without reordering surprises.
 const EXPORT_FIELD_ORDER = [
@@ -1307,6 +1420,13 @@ function toExportObject(v) {
     // Preserve the value exactly as stored — empty string stays '', null stays null.
     // No placeholder text, no coercion.
     out[key] = v[key] !== undefined ? v[key] : (key === 'seen' ? false : null);
+  }
+  // Never silently drop fields outside our known schema — pipeline
+  // bookkeeping (downloaded, uploaded, youtube_url, upload_date,
+  // scheduled_time, scheduled, intentos, last_error, ...) must survive
+  // a save made from the curator.
+  for (const key of Object.keys(v)) {
+    if (!(key in out)) out[key] = v[key];
   }
   return out;
 }
@@ -1365,6 +1485,17 @@ document.addEventListener('keydown',e=>{
 ensureUploadTag();
 renderGlobalTagManager();
 renderAll();
+
+// ══════════════════════════════════════════════════════════
+//  PWA — service worker (habilita "Añadir a pantalla de inicio" con
+//  icono y modo standalone). Falla en silencio si el navegador no lo
+//  soporta o el origen no es un contexto seguro (http:// en la LAN).
+// ══════════════════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
