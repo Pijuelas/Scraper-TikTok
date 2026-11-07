@@ -29,6 +29,9 @@ pico_pkg/
 │   ├── index.html
 │   ├── app.js
 │   └── style.css
+├── migracion/
+│   ├── migrate_to_pico.py    genera state.jsonl y los planes desde los 6 JSON
+│   └── migration_report.json auditoría de la migración
 ├── transfer_to_pico.py   sube estado + MP4 desde la Pi 4 por LAN
 ├── descubrir_pico.py     busca la IP de la Pico en la red
 ├── transferir.sh         atajo: descubrir + transferir
@@ -201,9 +204,9 @@ YouTube tiene que ejecutarla un Linux.
 | `uploaded` | 104 |
 | `error` | 3 |
 | MP4 | 243 |
-| MP4 emparejados | 232 (226 exactos + 6 exactos globales) |
-| MP4 sin emparejar | 10 (preservados en `videos/unmatched/`) |
+| MP4 emparejados | 233 (226 exactos + 6 en otra keyword + 1 fuzzy) |
 | Duplicado idéntico omitido | 1 |
+| MP4 sin emparejar | 10 (preservados en `videos/unmatched/`) |
 | A transferir | 242 (1,10 GB) |
 
 Red de seguridad: el estado completo antiguo está en GitHub, commit

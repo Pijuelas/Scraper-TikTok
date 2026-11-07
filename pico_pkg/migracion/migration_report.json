@@ -1,0 +1,806 @@
+{
+  "fuente": "/home/piju/Scraper-TikTok",
+  "destino": "/home/piju/Scraper-TikTok-Pico",
+  "registros_totales": 2319,
+  "ids_unicos": 2230,
+  "duplicados_entre_keywords": 89,
+  "estado": {
+    "uploaded": 104,
+    "rejected": 254,
+    "error": 3,
+    "pending": 10,
+    "new": 1635,
+    "approved": 224
+  },
+  "por_keyword": {
+    "Agustin51": 292,
+    "Auronplay": 379,
+    "Pereira": 473,
+    "IshowSpeed": 453,
+    "KaiCenat": 490,
+    "JoseNogales": 232
+  },
+  "conflictos_de_estado": 50,
+  "conflictos": [
+    {
+      "id": "7678076459734420769",
+      "keywords": [
+        "Agustin51",
+        "Auronplay"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "rejected"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678046381944245526",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Pereira": "rejected"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678385236513770755",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Pereira": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678079744017222915",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Pereira": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678079048576142614",
+      "keywords": [
+        "Agustin51",
+        "Auronplay"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "rejected"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678641316716236054",
+      "keywords": [
+        "Agustin51",
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "rejected",
+        "Auronplay": "new",
+        "Pereira": "new"
+      },
+      "elegido": "rejected"
+    },
+    {
+      "id": "7678473233955343648",
+      "keywords": [
+        "Agustin51",
+        "Auronplay"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "rejected"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678092632475716886",
+      "keywords": [
+        "Agustin51",
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "rejected",
+        "Pereira": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7656850592756813078",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "rejected",
+        "Pereira": "new"
+      },
+      "elegido": "rejected"
+    },
+    {
+      "id": "7676941047569632534",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "rejected",
+        "Pereira": "new"
+      },
+      "elegido": "rejected"
+    },
+    {
+      "id": "7678084696487595286",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "rejected",
+        "Pereira": "new"
+      },
+      "elegido": "rejected"
+    },
+    {
+      "id": "7678416411022101792",
+      "keywords": [
+        "Agustin51",
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "uploaded",
+        "Pereira": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678654325505264918",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Pereira": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678009932951588128",
+      "keywords": [
+        "Agustin51",
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "rejected",
+        "Pereira": "approved"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678624705657539862",
+      "keywords": [
+        "Agustin51",
+        "Auronplay"
+      ],
+      "statuses": {
+        "Agustin51": "rejected",
+        "Auronplay": "new"
+      },
+      "elegido": "rejected"
+    },
+    {
+      "id": "7678541154652114196",
+      "keywords": [
+        "Agustin51",
+        "Auronplay"
+      ],
+      "statuses": {
+        "Agustin51": "rejected",
+        "Auronplay": "uploaded"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678695381525400854",
+      "keywords": [
+        "Agustin51",
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "new",
+        "Pereira": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678767138781285654",
+      "keywords": [
+        "Agustin51",
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "rejected",
+        "Pereira": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678847261677341974",
+      "keywords": [
+        "Agustin51",
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "rejected",
+        "Pereira": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7679090273674202390",
+      "keywords": [
+        "Agustin51",
+        "Auronplay"
+      ],
+      "statuses": {
+        "Agustin51": "new",
+        "Auronplay": "uploaded"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7680986952853769475",
+      "keywords": [
+        "Agustin51",
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "rejected",
+        "Pereira": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7680991227528973590",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Pereira": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7681055677850193174",
+      "keywords": [
+        "Agustin51",
+        "Auronplay"
+      ],
+      "statuses": {
+        "Agustin51": "rejected",
+        "Auronplay": "uploaded"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7681013134500367638",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "rejected",
+        "Pereira": "new"
+      },
+      "elegido": "rejected"
+    },
+    {
+      "id": "7681027596078812438",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "rejected",
+        "Pereira": "new"
+      },
+      "elegido": "rejected"
+    },
+    {
+      "id": "7681332664116268291",
+      "keywords": [
+        "Agustin51",
+        "Auronplay"
+      ],
+      "statuses": {
+        "Agustin51": "rejected",
+        "Auronplay": "uploaded"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7679157430399290657",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Pereira": "approved"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7682480701974924566",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Pereira": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7682910983454477576",
+      "keywords": [
+        "Agustin51",
+        "Auronplay"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "approved"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7675170300987854102",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "rejected",
+        "Pereira": "new"
+      },
+      "elegido": "rejected"
+    },
+    {
+      "id": "7682921222245518614",
+      "keywords": [
+        "Agustin51",
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "rejected",
+        "Auronplay": "approved",
+        "Pereira": "new"
+      },
+      "elegido": "approved"
+    },
+    {
+      "id": "7683614220042243350",
+      "keywords": [
+        "Agustin51",
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "rejected",
+        "Pereira": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7683611516964228374",
+      "keywords": [
+        "Agustin51",
+        "Auronplay"
+      ],
+      "statuses": {
+        "Agustin51": "rejected",
+        "Auronplay": "error"
+      },
+      "elegido": "error"
+    },
+    {
+      "id": "7687308557078760725",
+      "keywords": [
+        "Agustin51",
+        "Auronplay"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "pending"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7688975604179324168",
+      "keywords": [
+        "Agustin51",
+        "Auronplay"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Auronplay": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7690977726273965345",
+      "keywords": [
+        "Agustin51",
+        "Pereira"
+      ],
+      "statuses": {
+        "Agustin51": "uploaded",
+        "Pereira": "rejected"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678046131531549970",
+      "keywords": [
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Auronplay": "rejected",
+        "Pereira": "new"
+      },
+      "elegido": "rejected"
+    },
+    {
+      "id": "7678419780671425825",
+      "keywords": [
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Auronplay": "uploaded",
+        "Pereira": "approved"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7678412125752085780",
+      "keywords": [
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Auronplay": "uploaded",
+        "Pereira": "new"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7681744115939216662",
+      "keywords": [
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Auronplay": "uploaded",
+        "Pereira": "rejected"
+      },
+      "elegido": "uploaded"
+    },
+    {
+      "id": "7683268258757201174",
+      "keywords": [
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Auronplay": "rejected",
+        "Pereira": "new"
+      },
+      "elegido": "rejected"
+    },
+    {
+      "id": "7683643976842218785",
+      "keywords": [
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Auronplay": "approved",
+        "Pereira": "new"
+      },
+      "elegido": "approved"
+    },
+    {
+      "id": "7685135070482418965",
+      "keywords": [
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Auronplay": "approved",
+        "Pereira": "new"
+      },
+      "elegido": "approved"
+    },
+    {
+      "id": "7688500029857844501",
+      "keywords": [
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Auronplay": "pending",
+        "Pereira": "rejected"
+      },
+      "elegido": "rejected"
+    },
+    {
+      "id": "7690269321175502086",
+      "keywords": [
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Auronplay": "new",
+        "Pereira": "rejected"
+      },
+      "elegido": "rejected"
+    },
+    {
+      "id": "7690290314338192653",
+      "keywords": [
+        "Auronplay",
+        "Pereira"
+      ],
+      "statuses": {
+        "Auronplay": "new",
+        "Pereira": "approved"
+      },
+      "elegido": "approved"
+    },
+    {
+      "id": "7679193831102827808",
+      "keywords": [
+        "IshowSpeed",
+        "KaiCenat"
+      ],
+      "statuses": {
+        "IshowSpeed": "pending",
+        "KaiCenat": "approved"
+      },
+      "elegido": "approved"
+    },
+    {
+      "id": "7679597667302886688",
+      "keywords": [
+        "IshowSpeed",
+        "KaiCenat"
+      ],
+      "statuses": {
+        "IshowSpeed": "new",
+        "KaiCenat": "approved"
+      },
+      "elegido": "approved"
+    },
+    {
+      "id": "7681672302492126497",
+      "keywords": [
+        "IshowSpeed",
+        "KaiCenat"
+      ],
+      "statuses": {
+        "IshowSpeed": "new",
+        "KaiCenat": "approved"
+      },
+      "elegido": "approved"
+    },
+    {
+      "id": "7672180551536643341",
+      "keywords": [
+        "IshowSpeed",
+        "KaiCenat"
+      ],
+      "statuses": {
+        "IshowSpeed": "rejected",
+        "KaiCenat": "approved"
+      },
+      "elegido": "approved"
+    }
+  ],
+  "mp4_totales": 243,
+  "mp4_emparejados": 233,
+  "mp4_exactos": 226,
+  "mp4_exactos_global": 6,
+  "mp4_fuzzy": 1,
+  "mp4_sin_emparejar": 10,
+  "mp4_sin_emparejar_lista": [
+    {
+      "file": "Agustin51/*Upload Automatico* - #pereira #agustin51 #auron #clip #minecraft.mp4",
+      "keyword": "Agustin51",
+      "size": 3318793,
+      "sha256": "b3f69293c0078f46c9ecd67c53ccdbc7063ff0bee8089e1c46cd72d6622acc3c",
+      "title": "#pereira #agustin51 #auron #clip #minecraft",
+      "id": null,
+      "match": "unmatched",
+      "score": null,
+      "dest": "videos/unmatched/*Upload Automatico* - #pereira #agustin51 #auron #clip #minecraft.mp4"
+    },
+    {
+      "file": "Agustin51/*Upload Automatico* - El palco del xokas en la velada 🫣 #agustin51 #peereira7 #auronplay.mp4",
+      "keyword": "Agustin51",
+      "size": 2625582,
+      "sha256": "44967d10f4fff7251bd7e8c175a02e18fcad361916e0f49cc84cd4aaba13c905",
+      "title": "El palco del xokas en la velada 🫣 #agustin51 #peereira7 #auronplay",
+      "id": null,
+      "match": "unmatched",
+      "score": null,
+      "dest": "videos/unmatched/*Upload Automatico* - El palco del xokas en la velada 🫣 #agustin51 #peereira7 #auronplay.mp4"
+    },
+    {
+      "file": "Agustin51/*Upload Automatico* - La risa del Final jajajajajja #peereira7 #auronplay #minecraft #agustin51 #edit.mp4",
+      "keyword": "Agustin51",
+      "size": 6310556,
+      "sha256": "925834b301cf269fe4068b0a64874a29ced2dce56668b699c16e6dbdfa907477",
+      "title": "La risa del Final jajajajajja #peereira7 #auronplay #minecraft #agustin51 #edit",
+      "id": null,
+      "match": "unmatched",
+      "score": null,
+      "dest": "videos/unmatched/*Upload Automatico* - La risa del Final jajajajajja #peereira7 #auronplay #minecraft #agustin51 #edit.mp4"
+    },
+    {
+      "file": "Agustin51/*Upload Automatico* - Top 5 Clips de Agustín en Fortnite ☠️ #fortniteclips #fortnitememes #agustin51 #mejoresmomentos.mp4",
+      "keyword": "Agustin51",
+      "size": 10909183,
+      "sha256": "f87ffe1f52e81063336b9138feaf99dc5cbbe8f924172475aa03eeb8e91aa94d",
+      "title": "Top 5 Clips de Agustín en Fortnite ☠️ #fortniteclips #fortnitememes #agustin51 #mejoresmomentos",
+      "id": null,
+      "match": "unmatched",
+      "score": null,
+      "dest": "videos/unmatched/*Upload Automatico* - Top 5 Clips de Agustín en Fortnite ☠️ #fortniteclips #fortnitememes #agustin51 #mejoresmomentos.mp4"
+    },
+    {
+      "file": "Agustin51/*Upload Automatico* - clip favorito de auron de guti y pepe #minecraft #auron #pereira #guti #agustin51.mp4",
+      "keyword": "Agustin51",
+      "size": 4614068,
+      "sha256": "693d148379a932eb42b1ca7105d85ccb57734d5602d91d8d081a1cd849497577",
+      "title": "clip favorito de auron de guti y pepe #minecraft #auron #pereira #guti #agustin51",
+      "id": null,
+      "match": "unmatched",
+      "score": null,
+      "dest": "videos/unmatched/*Upload Automatico* - clip favorito de auron de guti y pepe #minecraft #auron #pereira #guti #agustin51.mp4"
+    },
+    {
+      "file": "Agustin51/*Upload Automatico* - como lo dice auron #peereira7 #auronplay #agustin51 #minecraft.mp4",
+      "keyword": "Agustin51",
+      "size": 2716773,
+      "sha256": "29e9082d4442da607c7bfc1bad8b632d23c527d05a00186f41690a220463d249",
+      "title": "como lo dice auron #peereira7 #auronplay #agustin51 #minecraft",
+      "id": null,
+      "match": "unmatched",
+      "score": null,
+      "dest": "videos/unmatched/*Upload Automatico* - como lo dice auron #peereira7 #auronplay #agustin51 #minecraft.mp4"
+    },
+    {
+      "file": "Agustin51/*Upload Automatico* - feo eso #humor #peereira7 #agustin51 #parati #viral.mp4",
+      "keyword": "Agustin51",
+      "size": 2843587,
+      "sha256": "7e63c672601edf021e677d90b37a62bac0efc36afd546c84c12328923fbe0c8d",
+      "title": "feo eso #humor #peereira7 #agustin51 #parati #viral",
+      "id": null,
+      "match": "unmatched",
+      "score": null,
+      "dest": "videos/unmatched/*Upload Automatico* - feo eso #humor #peereira7 #agustin51 #parati #viral.mp4"
+    },
+    {
+      "file": "Agustin51/*Upload Automatico* - jajajajajajajajaj W Agus #peereira7 #auronplay #agustin51 #minecraft.mp4",
+      "keyword": "Agustin51",
+      "size": 824770,
+      "sha256": "beca3f286ce56af8d37ab8e50d4d1f8100d2e53274efa850d63df4f2853352e3",
+      "title": "jajajajajajajajaj W Agus #peereira7 #auronplay #agustin51 #minecraft",
+      "id": null,
+      "match": "unmatched",
+      "score": null,
+      "dest": "videos/unmatched/*Upload Automatico* - jajajajajajajajaj W Agus #peereira7 #auronplay #agustin51 #minecraft.mp4"
+    },
+    {
+      "file": "Auronplay/*Upload Automatico* - .mp4",
+      "keyword": "Auronplay",
+      "size": 553000,
+      "sha256": "4b52b29140c12ec996f3a54df70250377af3b5b583ce9f606d94d13f382ea8ac",
+      "title": "",
+      "id": null,
+      "match": "unmatched",
+      "score": null,
+      "dest": "videos/unmatched/*Upload Automatico* - .mp4"
+    },
+    {
+      "file": "JoseNogales/*Upload Automatico* - .mp4",
+      "keyword": "JoseNogales",
+      "size": 2081358,
+      "sha256": "376a5e52b19064aeaa4344084b6d29c6f21406ef8339130c786a58ba77fb7b3f",
+      "title": "",
+      "id": null,
+      "match": "unmatched",
+      "score": null,
+      "dest": "videos/unmatched/*Upload Automatico* - .mp4"
+    }
+  ],
+  "ids_con_varios_mp4": {
+    "7678009932951588128": [
+      "Agustin51/*Upload Automatico* - La risa jajajajaj…🤣 #peereira7 #agustin51 #auron #auronplay #clips.mp4",
+      "Pereira/*Upload Automatico* - La risa jajajajaj…🤣 #peereira7 #agustin51 #auron #auronplay #clips.mp4"
+    ]
+  },
+  "mp4_duplicados_identicos": 1,
+  "mp4_duplicados_identicos_lista": [
+    "Pereira/*Upload Automatico* - La risa jajajajaj…🤣 #peereira7 #agustin51 #auron #auronplay #clips.mp4"
+  ],
+  "mp4_a_transferir": 242,
+  "approved_o_error_sin_titulo": [
+    "7641652454609800470",
+    "7647668053278231830"
+  ],
+  "campos_origen": {
+    "id": 2319,
+    "status": 2319,
+    "uploaded": 106,
+    "youtube_url": 106,
+    "url": 1934,
+    "title": 1934,
+    "description": 1934,
+    "views": 1934,
+    "likes": 1934,
+    "shares": 1934,
+    "saves": 1934,
+    "publish_date": 1934,
+    "creator_name": 1934,
+    "creator_id": 1934,
+    "thumbnail": 1700,
+    "tags": 1700,
+    "review_date": 1700,
+    "scraped_at": 1700,
+    "seen": 1934,
+    "notes": 1934,
+    "download_attempts": 3,
+    "download_error": 3,
+    "download_skipped": 3,
+    "download_skipped_at": 3,
+    "downloaded": 228
+  }
+}
