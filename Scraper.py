@@ -500,13 +500,11 @@ def scrape_from_dom(page, limit: int) -> list[dict]:
                         raw_a = author_el.get_attribute("href") or ""
                         m2 = re.search(r"/@([\w.]+)", raw_a)
                         creator = f"@{m2.group(1)}" if m2 else ""
-                    thumb_el = card.locator("img").first
-                    thumb = (thumb_el.get_attribute("src") or "") if thumb_el.count() else ""
                     results.append({
                         "id": vid_id, "url": full_url, "title": desc[:120] or "Sin título",
                         "description": desc, "views": 0, "likes": 0, "shares": 0, "saves": None,
                         "publish_date": "",
-                        "creator_name": creator, "creator_id": creator.lstrip("@"),
+                        "creator_id": creator.lstrip("@"),
                         "status": "pending",
                         "seen": False,
                     })
@@ -526,10 +524,6 @@ def normalize_api_item(item: dict) -> dict | None:
         stats  = v.get("stats") or v.get("statistics") or {}
         video  = v.get("video") or {}
         desc   = v.get("desc") or v.get("title") or ""
-        thumb  = (video.get("cover") or video.get("originCover") or "")
-        if isinstance(thumb, dict):
-            urls = thumb.get("url_list", [])
-            thumb = urls[0] if urls else ""
         ct = v.get("createTime") or v.get("create_time") or 0
         try:
             pub = datetime.fromtimestamp(int(ct), tz=timezone.utc).strftime("%Y-%m-%d")
@@ -545,7 +539,7 @@ def normalize_api_item(item: dict) -> dict | None:
             "views": n("playCount","play_count"), "likes": n("diggCount","digg_count"),
             "shares": n("shareCount","share_count"), "saves": n("collectCount","collect_count") or None,
             "publish_date": pub, 
-            "creator_name": cname, "creator_id": cname.lstrip("@"),
+            "creator_id": cname.lstrip("@"),
             "status": "pending",
             "seen": False,
         }

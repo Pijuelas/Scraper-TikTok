@@ -19,10 +19,10 @@ Los scripts de arranque (`run_scraper.sh`, `run_downloader.sh`,
 `./setup`.
 
 - **Clasificación simple:** todo vídeo con `status: "approved"` entra en la
-  cola de descarga y subida; no se exige ninguna etiqueta especial. La antigua
-  etiqueta `Upload Automatico` no debe persistirse en los JSON. Las etiquetas
-  de la web son solo para organizar la curación. El campo `notes` no se guarda
-  en los JSON nuevos.
+  cola de descarga y subida. La web no tiene sistema de etiquetas. Los JSON
+  nuevos no guardan etiquetas (`tags` por vídeo ni `_tags` raíz) ni los campos
+  `creator_name`, `thumbnail`, `review_date`, `scraped_at` ni `notes`; las webs
+  los eliminan de archivos antiguos al cargar y guardar/exportar.
 
 ## 2. Reglas de configuración y seguridad
 

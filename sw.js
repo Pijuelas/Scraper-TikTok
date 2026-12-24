@@ -1,7 +1,7 @@
 // TikCurator — minimal service worker: caches the app shell so the icon
 // launches instantly and the UI still opens if the Pi is briefly unreachable.
 // The /api/* JSON endpoints are always fetched fresh from the network.
-const CACHE_NAME = 'tikcurator-shell-v1';
+const CACHE_NAME = 'tikcurator-shell-v2';
 const SHELL_URLS = [
   '/tiktok-curator.html',
   '/manifest.json',

@@ -385,10 +385,11 @@ def localizar_mp4(video: Dict[str, Any], json_path: Path) -> Optional[Path]:
     """Busca el MP4 descargado de un vídeo en Videos/<keyword>/.
 
     Primero reconstruye el nombre exacto que genera Downloader.py
-    ("*tag* - <título limpio>.mp4"), ya que el título crudo puede llevar
+    ("<título limpio>.mp4"), ya que el título crudo puede llevar
     caracteres (?, ", espacios finales...) que no están en el nombre de
     archivo. Si no, prueba por ID y por título, aceptando una coincidencia
-    parcial solo si es única (para no subir el vídeo equivocado).
+    parcial solo si es única (para no subir el vídeo equivocado). También
+    encuentra los MP4 antiguos que llevaban prefijo de etiqueta.
     """
     carpeta = VIDEOS_DIR / json_path.stem
     if not carpeta.is_dir():
@@ -399,13 +400,11 @@ def localizar_mp4(video: Dict[str, Any], json_path: Path) -> Optional[Path]:
 
     video_id = str(video.get("id", ""))
     titulo = _limpiar_nombre_archivo(video.get("title") or "")
-    tags = [t.get("name", "") if isinstance(t, dict) else str(t) for t in (video.get("tags") or [])]
-    prefijo = " ".join(f"*{_limpiar_nombre_archivo(t)}*" for t in tags)
 
     # Nombre actual (título vacío → ID) y el antiguo (título vacío → "")
     esperados = []
     for t in (titulo or video_id, titulo):
-        esperados.append(f"{prefijo} - {t}" if prefijo else t)
+        esperados.append(t)
 
     por_stem = {unicodedata.normalize("NFC", " ".join(mp4.stem.split())): mp4 for mp4 in archivos}
     for nombre in esperados:
@@ -1482,7 +1481,7 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
         enviar_todos_los_errores()
         return 0, 0
     
-    # Todo vídeo aprobado entra en la cola de subida; no se exige ninguna etiqueta.
+    # Todo vídeo aprobado entra en la cola de subida.
     log.info(f"📹 Videos encontrados: {len(videos_candidatos)}")
     
     videos_a_subir = []

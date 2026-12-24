@@ -34,9 +34,9 @@ se puedan comprobar. Si algo no se puede validar en el entorno del usuario
 - **No hay keywords de ejemplo.** Pregunta al usuario qué temas quiere buscar;
   no impongas nombres de creadores ni temas locales.
 - **Aprobar es suficiente para subir.** En la web de curación, cualquier vídeo
-  aprobado entra en la cola de descarga y subida sin necesidad de marcar una
-  etiqueta especial. No indiques al usuario que cree ni seleccione
-  `Upload Automatico`; esa etiqueta ya no se guarda en el JSON.
+  aprobado entra en la cola de descarga y subida. La web no tiene etiquetas ni
+  gestor de tags: no indiques al usuario que cree etiquetas ni menciones
+  `Upload Automatico`.
 - **Funciona en cualquier país.** No asumas España, Madrid, `es-ES` ni una
   zona horaria concreta. La hora se configura en UTC y el asistente muestra la
   equivalencia local del equipo.

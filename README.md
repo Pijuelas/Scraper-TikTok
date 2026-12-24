@@ -12,8 +12,8 @@ contenedores**. Si alguien prefiere usar Docker, puede montarlo como extra por
 su cuenta; no forma parte de los requisitos ni del flujo de instalación.
 
 Aprobar un vídeo es suficiente para que entre en la cola de descarga y subida:
-no hay que marcar ninguna etiqueta especial. Las etiquetas de la web son solo
-para organizarte visualmente.
+no hay sistema de etiquetas; la web solo sirve para aprobar, rechazar o dejar
+pendientes.
 
 ```
 Scraper.py  →  Curación web (server.py)  →  Downloader.py  →  subir_youtube.py
@@ -317,12 +317,12 @@ venv/bin/python subir_youtube.py --headed          # primera vez, para ver que t
 venv/bin/python subir_youtube.py --status          # ver qué hay programado
 ```
 
-> **Aprobación y etiquetas.** Todo vídeo con `status: "approved"` que esté
-> descargado entra en la cola de subida, aunque no tenga ninguna etiqueta. La
-> antigua etiqueta `Upload Automatico` ya no se exige ni se guarda en el JSON;
-> si aparece en un archivo antiguo, la web la retira al cargarlo y guardarlo.
-> El campo `notes` tampoco se guarda en los JSON nuevos. Las etiquetas
-> personalizadas siguen disponibles únicamente para organizar la curación.
+> **Aprobación y JSON limpio.** Todo vídeo con `status: "approved"` que esté
+> descargado entra en la cola de subida; no hay que marcar ninguna etiqueta.
+> Los JSON nuevos no guardan etiquetas (`tags` por vídeo ni `_tags` raíz) ni
+> los campos por vídeo `creator_name`, `thumbnail`, `review_date`, `scraped_at`
+> y `notes`. Si abres un archivo antiguo en la web, esos campos se retiran al
+> cargarlo y al guardarlo o exportarlo.
 
 > **Importante — límite de subidas de YouTube:** YouTube no publica un cupo
 > diario fijo y los canales nuevos tienen menos margen. La configuración por

@@ -138,7 +138,7 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
 .rank-3{background:#CD7F32;color:#fff;}
 .rank-other{background:rgba(0,0,0,0.55);color:var(--text-muted);}
 
-/* ── EMBED (always iframe, no thumbnail step) ── */
+/* ── EMBED (always iframe, no separate preview step) ── */
 .embed-container{
   position:relative;
   aspect-ratio:9/16;
@@ -207,8 +207,9 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
 .card-desc{font-size:11px;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;}
 
 /* CARD ACTIONS */
-.card-actions{display:flex;gap:5px;padding:8px 12px 10px;border-top:1px solid var(--border);flex-wrap:wrap;}
-.card-actions .btn{flex:1;justify-content:center;padding:5px 6px;font-size:11px;min-width:60px;}
+.card-actions{display:flex;gap:6px;padding:10px 12px 12px;border-top:1px solid var(--border);flex-wrap:wrap;}
+.card-actions .btn{flex:1;justify-content:center;padding:9px 8px;font-size:12.5px;font-weight:600;min-width:68px;}
+.card-actions .btn svg{width:14px;height:14px;}
 .btn-link{background:none;border:none;padding:0;color:var(--text-faint);cursor:pointer;font-size:10px;display:flex;align-items:center;gap:2px;text-decoration:none;transition:color 0.15s;}
 .btn-link:hover{color:var(--cyan);}
 .btn-link svg{width:11px;height:11px;}
@@ -225,7 +226,7 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
 .video-grid.list-view .card-body{gap:3px;padding:7px 10px 5px;overflow:hidden;flex:1;}
 .video-grid.list-view .card-desc{display:none;}
 .video-grid.list-view .card-actions{flex-direction:column;min-width:96px;justify-content:center;padding:8px;border-top:none;border-left:1px solid var(--border);}
-.video-grid.list-view .card-actions .btn{flex:none;width:100%;}
+.video-grid.list-view .card-actions .btn{flex:none;width:100%;padding:4px 6px;font-size:11px;}
 .video-grid.list-view .rank-badge{left:auto;right:4px;top:4px;width:20px;height:20px;font-size:9px;}
 
 /* EMPTY */
@@ -235,10 +236,10 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
 .empty-state h3{font-size:15px;margin-bottom:4px;font-weight:500;}
 .empty-state p{color:var(--text-muted);font-size:12px;}
 
-/* ACTIVE FILTER TAGS */
+/* ACTIVE FILTER CHIPS */
 .active-filters{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;}
-.filter-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;background:var(--accent-dim);border:1px solid rgba(255,45,85,0.25);border-radius:20px;font-size:11px;color:var(--accent);}
-.filter-tag button{background:none;border:none;cursor:pointer;color:var(--accent);padding:0;line-height:1;font-size:13px;margin-left:1px;}
+.filter-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;background:var(--accent-dim);border:1px solid rgba(255,45,85,0.25);border-radius:20px;font-size:11px;color:var(--accent);}
+.filter-chip button{background:none;border:none;cursor:pointer;color:var(--accent);padding:0;line-height:1;font-size:13px;margin-left:1px;}
 
 /* MODAL */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity 0.2s;backdrop-filter:blur(4px);}
@@ -264,25 +265,6 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
 .toast.error{border-left:3px solid var(--red);}
 .toast.info{border-left:3px solid var(--cyan);}
 
-/* TAG SYSTEM */
-.tag-section{padding:0 12px 10px;display:flex;flex-direction:column;gap:6px;}
-.tag-pills{display:flex;flex-wrap:wrap;gap:4px;min-height:20px;}
-.tag-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all 0.12s;user-select:none;}
-.tag-pill:hover{filter:brightness(1.2);}
-.tag-pill .tag-x{font-size:12px;line-height:1;margin-left:1px;opacity:0.7;}
-.tag-pill .tag-x:hover{opacity:1;}
-.tag-pill.inactive{background:rgba(255,255,255,0.05);border-color:var(--border);color:var(--text-muted);}
-.tag-pill.inactive:hover{background:rgba(255,255,255,0.1);color:var(--text);}
-/* Tag manager panel */
-.tag-manager{padding:10px 12px;background:var(--surface);border-top:1px solid var(--border);}
-.tag-manager-label{font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--text-faint);margin-bottom:7px;display:flex;align-items:center;justify-content:space-between;}
-.tag-define-row{display:flex;gap:5px;margin-bottom:7px;}
-.tag-name-input{flex:1;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 8px;color:var(--text);font-size:12px;outline:none;}
-.tag-name-input:focus{border-color:var(--border-strong);}
-.tag-color-input{width:32px;height:28px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:2px;background:var(--card);cursor:pointer;}
-.global-tags-list{display:flex;flex-wrap:wrap;gap:4px;}
-.tag-filter-active{outline:2px solid white;outline-offset:1px;}
-
 .file-item{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:border-color 0.12s;}
 .file-item:hover{border-color:var(--border-strong);background:var(--card);}
 .file-item.active{border-color:rgba(0,242,234,0.4);background:rgba(0,242,234,0.06);}
@@ -299,7 +281,6 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
 ::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:2px;}
 
 /* MOBILE-ONLY CONTROLS (hidden on desktop, shown in the media query below) */
-.btn-mobile-only{display:none;}
 .mobile-tabs{display:none;}
 
 /* ══════════════════════════════════════════════════════════
@@ -309,13 +290,12 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
   aside{display:none;}
   main{padding:10px 10px 28px;}
 
-  /* Compact header: keep only Abrir/Tags/Guardar/Solo-nuevos, no stats pills */
+  /* Compact header: keep only Abrir/Guardar/Solo-nuevos, no stats pills */
   header{height:auto;flex-wrap:wrap;row-gap:8px;padding:8px 10px;}
   .stats-pills{display:none;}
   .logo-text{font-size:13px;}
   .header-actions{width:100%;flex-wrap:wrap;gap:6px;}
   .header-actions .btn{flex:1 1 auto;justify-content:center;padding:9px 6px;font-size:11.5px;}
-  .btn-mobile-only{display:inline-flex;}
   .btn-desktop-only{display:none;}
 
   /* Simple status tabs replace the sidebar's Todos/Pendientes/Aprobados/Rechazados */
@@ -339,7 +319,7 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
   .metric-big-value{font-size:15px;}
   .bar-wrap,.metric-secondary,.score-row,.eng-row{display:none;}
 
-  /* Drop secondary text — keep title, creator, tags, actions */
+  /* Drop secondary text — keep title, creator, actions */
   .pub-date,.card-desc{display:none;}
 
   /* Bigger, simpler approve/reject/pending buttons */
@@ -368,9 +348,6 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
   <div class="header-actions">
     <button class="btn btn-ghost" onclick="openFileModal()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Abrir JSON
-    </button>
-    <button class="btn btn-ghost btn-mobile-only" onclick="openTagModal()" title="Gestionar y filtrar etiquetas">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41L13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>Tags
     </button>
     <button class="btn btn-ghost btn-desktop-only" onclick="openExportModal()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Exportar
@@ -452,28 +429,6 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
       <input class="filter-input" type="number" id="minViewsForEng" placeholder="ej: 50000" oninput="applyFilters()">
     </div>
   </div>
-  <div class="sidebar-section" style="margin-top:6px;">
-    <div class="sidebar-label">Filtrar por tag</div>
-    <div id="tagFilterChips" style="display:flex;flex-wrap:wrap;gap:4px;padding:0 2px;min-height:18px;">
-      <span style="font-size:10px;color:var(--text-faint)">Sin tags aún</span>
-    </div>
-  </div>
-
-  <div class="tag-manager">
-    <div class="tag-manager-label">
-      Gestionar tags
-    </div>
-    <div class="tag-define-row">
-      <input class="tag-name-input" id="newTagName" type="text" placeholder="Nombre del tag" maxlength="20"
-        onkeydown="if(event.key==='Enter')createGlobalTag()">
-      <input class="tag-color-input" id="newTagColor" type="color" value="#00F2EA" title="Color">
-      <button class="btn btn-ghost" style="padding:5px 10px;font-size:11px;" onclick="createGlobalTag()">+</button>
-    </div>
-    <div class="global-tags-list" id="globalTagsList">
-      <span style="font-size:10px;color:var(--text-faint)">Ningún tag creado aún</span>
-    </div>
-  </div>
-
   <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--border);">
     <div class="sidebar-label">Vista</div>
     <div style="display:flex;gap:4px;padding:0 2px;">
@@ -523,7 +478,7 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="sortDirIcon"><polyline points="18 15 12 9 6 15"/></svg>
     </div>
   </div>
-  <div class="active-filters" id="activeTags"></div>
+  <div class="active-filters" id="activeFilters"></div>
   <div class="video-grid" id="videoGrid">
     <div class="empty-state">
       <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg></div>
@@ -589,29 +544,6 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
   </div>
 </div>
 
-<!-- MOBILE TAG MANAGER MODAL (desktop uses the sidebar instead) -->
-<div class="modal-overlay" id="tagModal" onclick="if(event.target===this)closeTagModal()">
-  <div class="modal" style="max-width:420px;">
-    <button class="modal-close" onclick="closeTagModal()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-    </button>
-    <h2>Etiquetas</h2>
-    <div class="tag-define-row">
-      <input class="tag-name-input" id="newTagNameM" type="text" placeholder="Nombre del tag" maxlength="20"
-        onkeydown="if(event.key==='Enter')createGlobalTag('M')">
-      <input class="tag-color-input" id="newTagColorM" type="color" value="#00F2EA" title="Color">
-      <button class="btn btn-ghost" style="padding:5px 10px;font-size:11px;" onclick="createGlobalTag('M')">+</button>
-    </div>
-    <div class="global-tags-list" id="globalTagsListM" style="margin-bottom:16px;">
-      <span style="font-size:10px;color:var(--text-faint)">Ningún tag creado aún</span>
-    </div>
-    <div class="sidebar-label" style="margin-bottom:7px;">Filtrar por tag</div>
-    <div id="tagFilterChipsM" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px;">
-      <span style="font-size:10px;color:var(--text-faint)">Sin tags aún</span>
-    </div>
-  </div>
-</div>
-
 <div class="toast" id="toast"></div>
 
 <script>
@@ -625,8 +557,6 @@ let sortField     = 'viral_score';
 let sortDir       = 'desc';
 let lastFiltered  = [];
 let showAll       = false; // false = only unseen/unclassified
-let globalTags    = [];   // [{name, color}] — user-defined tags
-let filterByTag   = null; // tag name to filter by, or null
 let currentFileName = ''; // filename currently open from server
 
 // ══════════════════════════════════════════════════════════
@@ -742,18 +672,12 @@ function buildCardHTML(video, rank, isList) {
     </div>
     <div class="card-body">
       <div class="creator-row">
-        <div class="creator-avatar">${initials(video.creator_name)}</div>
-        <span class="creator-name">${video.creator_name||'Desconocido'}</span>
+        <div class="creator-avatar">${initials(video.creator_id)}</div>
+        <span class="creator-name">${video.creator_id?`@${String(video.creator_id).replace(/^@/,'')}`:'Desconocido'}</span>
         ${video.publish_date?`<span class="pub-date">${fmtDate(video.publish_date)}</span>`:''}
       </div>
       <div class="card-title">${video.title||'Sin título'}</div>
       ${video.description&&!isList?`<div class="card-desc">${video.description}</div>`:''}
-      ${!isList?`<div class="tag-section">
-        <div class="tag-pills" id="tags-${video.id}">${renderTagPills(video)}</div>
-        <div class="tag-add-row" style="display:flex;gap:4px;flex-wrap:wrap;" id="tagadd-${video.id}">
-          ${globalTags.map(t=>`<span class="tag-pill inactive" style="border-color:${t.color}40;color:${t.color}" onclick="addTagToVideo('${video.id}','${t.name}')" title="Añadir tag">${t.name}</span>`).join('')}
-        </div>
-      </div>`:''}
     </div>
     <div class="card-actions">
       <button class="btn btn-success" onclick="setStatus('${video.id}','approved')">
@@ -788,11 +712,10 @@ function renderAll() {
   // 1. Filter
   let filtered = videos.filter(v => {
     if (currentFilter !== 'all' && v.status !== currentFilter) return false;
-    if (search) { const hay=`${v.title} ${v.description} ${v.creator_name}`.toLowerCase(); if(!hay.includes(search)) return false; }
+    if (search) { const hay=`${v.title} ${v.description} ${v.creator_id||''}`.toLowerCase(); if(!hay.includes(search)) return false; }
     if (minV && (v.views||0) < minV) return false;
     if (minL && (v.likes||0) < minL) return false;
     if (minE) { if (minVE && (v.views||0) < minVE) return false; if (engagement(v) < minE) return false; }
-    if (filterByTag && !(v.tags||[]).includes(filterByTag)) return false;
     return true;
   });
 
@@ -814,7 +737,7 @@ function renderAll() {
 
   lastFiltered = filtered;
   updateCounts();
-  renderActiveTags(minV, minL, minE, minVE);
+  renderActiveFilters(minV, minL, minE, minVE);
   grid.className = 'video-grid' + (isList ? ' list-view' : '');
 
   if (!filtered.length) {
@@ -909,7 +832,7 @@ function renderAll() {
 }
 
 // ══════════════════════════════════════════════════════════
-//  COUNTS & TAGS
+//  COUNTS & FILTERS
 // ══════════════════════════════════════════════════════════
 function updateCounts(){
   const t=videos.length,ap=videos.filter(v=>v.status==='approved').length,
@@ -932,12 +855,12 @@ function updateCounts(){
   document.getElementById('hApproved').textContent=ap;
   document.getElementById('hPending').textContent=pe;
 }
-function renderActiveTags(minV,minL,minE,minVE){
-  const wrap=document.getElementById('activeTags');
+function renderActiveFilters(minV,minL,minE,minVE){
+  const wrap=document.getElementById('activeFilters');
   let html='';
-  if(minV)html+=`<span class="filter-tag">Views ≥ ${fmtNum(minV)}<button onclick="clearFilter('minViews')">×</button></span>`;
-  if(minL)html+=`<span class="filter-tag">Likes ≥ ${fmtNum(minL)}<button onclick="clearFilter('minLikes')">×</button></span>`;
-  if(minE){let l=`Eng. ≥ ${minE}%`;if(minVE)l+=` (min ${fmtNum(minVE)} views)`;html+=`<span class="filter-tag">${l}<button onclick="clearEngFilters()">×</button></span>`;}
+  if(minV)html+=`<span class="filter-chip">Views ≥ ${fmtNum(minV)}<button onclick="clearFilter('minViews')">×</button></span>`;
+  if(minL)html+=`<span class="filter-chip">Likes ≥ ${fmtNum(minL)}<button onclick="clearFilter('minLikes')">×</button></span>`;
+  if(minE){let l=`Eng. ≥ ${minE}%`;if(minVE)l+=` (min ${fmtNum(minVE)} views)`;html+=`<span class="filter-chip">${l}<button onclick="clearEngFilters()">×</button></span>`;}
   wrap.innerHTML=html;
 }
 function clearFilter(id){document.getElementById(id).value='';applyFilters();}
@@ -965,7 +888,6 @@ function setStatus(id, status) {
   const v = videos.find(x => x.id === id);
   if (!v) return;
   v.status = status;
-  v.review_date = new Date().toISOString().split('T')[0];
   v.seen = true; // marked as classified by user
 
   const card = document.querySelector(`.video-card[data-id="${id}"]`);
@@ -1035,118 +957,6 @@ function toggleShowAll() {
   renderAll();
 }
 
-// Sistema de etiquetas personales (no decide si un vídeo se sube)
-// ══════════════════════════════════════════════════════════
-//  TAG SYSTEM
-// ══════════════════════════════════════════════════════════
-
-// La etiqueta antigua de subida automática ya no se usa ni se guarda:
-// cualquier vídeo con status "approved" entra en cola para subir.
-const REMOVED_UPLOAD_LABEL = 'Upload Automatico';
-
-function cleanVideoTags(tags) {
-  return (Array.isArray(tags) ? tags : [])
-    .filter(name => name && name !== REMOVED_UPLOAD_LABEL);
-}
-
-function cleanGlobalTags(tags) {
-  return (Array.isArray(tags) ? tags : [])
-    .filter(t => t && t.name && t.name !== REMOVED_UPLOAD_LABEL)
-    .map(t => ({ name: t.name, color: t.color }));
-}
-
-function renderTagPills(video) {
-  const tags = video.tags || [];
-  if (!tags.length) return '<span style="font-size:10px;color:var(--text-faint)">Sin tags</span>';
-  return tags.map(name => {
-    const t = globalTags.find(x => x.name === name);
-    const color = t ? t.color : '#8A8899';
-    return `<span class="tag-pill" style="background:${color}22;border-color:${color}55;color:${color}" onclick="removeTagFromVideo('${video.id}','${name}')" title="Quitar tag">${name} <span class="tag-x">×</span></span>`;
-  }).join('');
-}
-
-function addTagToVideo(videoId, tagName) {
-  const v = videos.find(x => x.id === videoId);
-  if (!v) return;
-  if (!v.tags) v.tags = [];
-  if (v.tags.includes(tagName)) return;
-  v.tags.push(tagName);
-  // Patch only the tag section of this card — no re-render
-  const pillsEl = document.getElementById(`tags-${videoId}`);
-  if (pillsEl) pillsEl.innerHTML = renderTagPills(v);
-  markDirty();
-}
-
-function removeTagFromVideo(videoId, tagName) {
-  const v = videos.find(x => x.id === videoId);
-  if (!v || !v.tags) return;
-  v.tags = v.tags.filter(t => t !== tagName);
-  const pillsEl = document.getElementById(`tags-${videoId}`);
-  if (pillsEl) pillsEl.innerHTML = renderTagPills(v);
-  markDirty();
-}
-
-function createGlobalTag(suffix = '') {
-  const input = document.getElementById('newTagName' + suffix);
-  const colorInput = document.getElementById('newTagColor' + suffix);
-  const name = input.value.trim();
-  if (!name) { showToast('Escribe un nombre para el tag', 'error'); return; }
-  if (globalTags.find(t => t.name === name)) { showToast('Ese tag ya existe', 'error'); return; }
-  globalTags.push({ name, color: colorInput.value });
-  input.value = '';
-  renderGlobalTagManager();
-  renderAll();
-  markDirty();
-  showToast(`Tag "${name}" creado`, 'success');
-}
-
-function deleteGlobalTag(name) {
-  globalTags = globalTags.filter(t => t.name !== name);
-  // Remove this tag from all videos
-  videos.forEach(v => { if (v.tags) v.tags = v.tags.filter(t => t !== name); });
-  if (filterByTag === name) { filterByTag = null; }
-  renderGlobalTagManager();
-  renderAll();
-  markDirty();
-}
-
-function renderGlobalTagManager() {
-  // Same content is mirrored into the desktop sidebar AND the mobile
-  // "Tags" modal (#…M ids) so both stay in sync from one render call.
-  const listHtml = globalTags.length
-    ? globalTags.map(t => `
-        <span class="tag-pill" style="background:${t.color}22;border-color:${t.color}55;color:${t.color};cursor:default">
-          ${t.name}
-          <span class="tag-x" onclick="deleteGlobalTag('${t.name}')" title="Eliminar tag" style="cursor:pointer">×</span>
-        </span>`).join('')
-    : '<span style="font-size:10px;color:var(--text-faint)">Ningún tag creado aún</span>';
-  ['globalTagsList', 'globalTagsListM'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.innerHTML = listHtml;
-  });
-
-  const chipsHtml = globalTags.length
-    ? globalTags.map(t => `
-        <span class="tag-pill tag-filter-chip ${filterByTag===t.name?'tag-filter-active':''}"
-          data-tag="${t.name}"
-          style="background:${t.color}22;border-color:${t.color}55;color:${t.color}"
-          onclick="setTagFilter('${t.name}')">${t.name}</span>`).join('')
-    : '<span style="font-size:10px;color:var(--text-faint)">Sin tags aún</span>';
-  ['tagFilterChips', 'tagFilterChipsM'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.innerHTML = chipsHtml;
-  });
-}
-
-function setTagFilter(name) {
-  filterByTag = (filterByTag === name) ? null : name;
-  // Update visual state of filter chips
-  document.querySelectorAll('.tag-filter-chip').forEach(el => {
-    el.classList.toggle('tag-filter-active', el.dataset.tag === filterByTag);
-  });
-  renderAll();
-}
-
 function setFilter(f){
   currentFilter=f;
   // Toggles active state on both the desktop sidebar nav items AND the
@@ -1175,6 +985,13 @@ function applyFilters(){renderAll();}
 // ══════════════════════════════════════════════════════════
 //  FILE PICKER — server API
 // ══════════════════════════════════════════════════════════
+// Campos retirados: también se eliminan de los JSON antiguos al cargarlos.
+const REMOVED_VIDEO_FIELDS = ['notes','creator_name','thumbnail','review_date','scraped_at','tags'];
+function stripRemovedVideoFields(v) {
+  const clean = { ...v };
+  for (const k of REMOVED_VIDEO_FIELDS) delete clean[k];
+  return clean;
+}
 
 const API = '';   // same origin — server.py serves both the page and the API
 
@@ -1226,8 +1043,7 @@ async function loadFileFromServer(filename) {
     else { showToast('Formato JSON no reconocido', 'error'); return; }
 
     videos = data.map(v => {
-      const clean = { ...v };
-      delete clean.notes;  // campo retirado del JSON
+      const clean = stripRemovedVideoFields(v);
       return {
         // Preserve any pipeline bookkeeping fields (downloaded, uploaded,
         // youtube_url, upload_date, scheduled_time, scheduled, intentos,
@@ -1239,27 +1055,11 @@ async function loadFileFromServer(filename) {
         likes: v.likes??v.like_count??0, shares: v.shares??v.share_count??0,
         saves: v.saves??v.collect_count??null,
         publish_date: v.publish_date??v.create_time??null,
-        creator_name: v.creator_name??v.author??'', creator_id: v.creator_id??'',
-        thumbnail: v.thumbnail??v.cover??'',
-        status: v.status||'pending', review_date: v.review_date??null,
-        scraped_at: v.scraped_at??null,
+        creator_id: v.creator_id??'',
+        status: v.status||'pending',
         seen: v.seen !== undefined ? v.seen : (v.status && v.status !== 'pending' ? true : false),
-        tags: cleanVideoTags(v.tags),
       };
     });
-
-    // Restore tag definitions
-    globalTags = [];
-    const AUTO_COLORS = ['#FF2D55','#00F2EA','#FFB830','#A855F7','#22D17A','#FF6B35','#3B82F6','#EC4899'];
-    if (Array.isArray(root._tags)) {
-      globalTags = cleanGlobalTags(root._tags);
-    } else {
-      const seen_names = {}; let ci = 0;
-      videos.forEach(v => (v.tags||[]).forEach(name => {
-        if (!seen_names[name]) { globalTags.push({name, color: AUTO_COLORS[ci++%AUTO_COLORS.length]}); seen_names[name]=true; }
-      }));
-    }
-    renderGlobalTagManager();
 
     currentFileName = filename;
     setSaveButtonState('ready');
@@ -1335,16 +1135,13 @@ function setSaveButtonState(state) {
     label.textContent = '✓ Guardado';
     btn.classList.add('btn-save-active');
     btn.disabled = false;
-    setTimeout(() => setSaveButtonState(fileHandle ? 'ready' : 'download'), 2000);
+    setTimeout(() => setSaveButtonState(currentFileName ? 'ready' : 'hidden'), 2000);
   }
 }
 
 function buildSaveData() {
-  // Save as { _tags, videos } so tag definitions (name+color) survive
-  // across sessions. The scraper still appends plain arrays and the loader
-  // above handles both formats transparently.
+  // El scraper todavía puede escribir listas planas; el cargador admite ambos.
   return {
-    _tags: cleanGlobalTags(globalTags),
     videos: videos.map(toExportObject),
   };
 }
@@ -1372,7 +1169,7 @@ async function saveToFile() {
   }
 }
 
-// Mark unsaved changes whenever status or tags change
+// Mark unsaved changes whenever status changes
 function markDirty() {
   if (currentFileName && document.getElementById('btnSave')?.style.display !== 'none') {
     setSaveButtonState('dirty');
@@ -1384,16 +1181,15 @@ function markDirty() {
 // ══════════════════════════════════════════════════════════
 function openExportModal(){document.getElementById('exportModal').classList.add('open');}
 function closeExportModal(){document.getElementById('exportModal').classList.remove('open');}
-function openTagModal(){document.getElementById('tagModal').classList.add('open');}
-function closeTagModal(){document.getElementById('tagModal').classList.remove('open');}
 // Field order matches exactly what the scraper writes, so files round-trip
 // cleanly between scraper.py and TikCurator without reordering surprises.
 const EXPORT_FIELD_ORDER = [
   'id','url','title','description','views','likes','shares','saves',
-  'publish_date','creator_name','creator_id','thumbnail',
-  'status','tags','review_date','scraped_at','seen'
+  'publish_date','creator_id','status','seen'
 ];
-const OMITTED_FIELDS = new Set(['notes']);
+const OMITTED_FIELDS = new Set([
+  'notes','creator_name','thumbnail','review_date','scraped_at','tags','_tags'
+]);
 
 function toExportObject(v) {
   const out = {};
@@ -1429,7 +1225,6 @@ function doExport(format){
 
   if(format==='json'){
     const exportRoot = {
-      _tags: cleanGlobalTags(globalTags),
       videos: exportData,
     };
     dl(new Blob([JSON.stringify(exportRoot,null,2)],{type:'application/json'}), `${filename}.json`);
@@ -1463,7 +1258,6 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveToFile();}
 });
 
-renderGlobalTagManager();
 renderAll();
 
 // ══════════════════════════════════════════════════════════

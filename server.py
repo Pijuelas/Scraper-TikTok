@@ -239,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
 
             # Archivo vacío con estructura base
-            initial = {"_tags": [], "videos": []}
+            initial = {"videos": []}
             fpath.write_text(json.dumps(initial, indent=2), encoding="utf-8")
             print(f"  ✨ Creado: {fpath.name}")
             self.send_json(201, {"ok": True, "file": filename})

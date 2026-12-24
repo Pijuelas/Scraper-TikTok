@@ -3,7 +3,7 @@
 expresión, para que los archivos dejen de crecer sin límite.
 
 Un vídeo se considera terminado cuando ya no hace falta su metadata completa
-(título, descripción, stats, thumbnail...) para nada del pipeline:
+(título, descripción, stats...) para nada del pipeline:
 
   - status == "rejected"                         -> {id, status}
   - status == "approved" and uploaded == True     -> {id, status, uploaded, youtube_url}

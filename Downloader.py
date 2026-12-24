@@ -117,19 +117,9 @@ def procesar_archivo(archivo):
 
     for indice, video in enumerate(pendientes, start=1):
         # Título vacío → usar el ID; si no, todos los vídeos sin título
-        # chocan en el mismo "*tag* - .mp4" y --no-overwrites los da por bajados.
+        # chocan en el mismo ".mp4" y --no-overwrites los da por bajados.
         titulo = limpiar_nombre(video.get("title") or "") or str(video.get("id", "sin_titulo"))
-
-        tags = video.get("tags") or []
-        if not isinstance(tags, list):
-            tags = [tags] if isinstance(tags, str) else []
-        # La antigua etiqueta de subida automática ya no se usa.
-        tags = [t for t in tags if t and t != "Upload Automatico"]
-        if tags:
-            prefijo = " ".join(f"*{limpiar_nombre(tag)}*" for tag in tags)
-            nombre = f"{prefijo} - {titulo}.%(ext)s"
-        else:
-            nombre = f"{titulo}.%(ext)s"
+        nombre = f"{titulo}.%(ext)s"
 
         salida = os.path.join(output_folder, nombre)
 
