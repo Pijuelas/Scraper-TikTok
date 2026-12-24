@@ -1,0 +1,12 @@
+[Unit]
+Description=TikTok Curator - Uploader (sube/programa vídeos en YouTube)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=TU_USUARIO
+WorkingDirectory=/home/TU_USUARIO/Scraper-TikTok
+ExecStart=/home/TU_USUARIO/Scraper-TikTok/run_uploader.sh
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,7 @@
+# Añade estas líneas a ~/.bash_aliases (o pégalas al final de ~/.bashrc)
+# en la máquina donde corran los timers, y abre una terminal nueva.
+
+alias tiktok-scraper-log='journalctl -u tiktok-scraper.service -f'
+alias tiktok-downloader-log='journalctl -u tiktok-downloader.service -f'
+alias tiktok-uploader-log='journalctl -u tiktok-uploader.service -f'
+alias tiktok-timers="systemctl list-timers 'tiktok-*'"

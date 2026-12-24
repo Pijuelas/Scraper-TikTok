@@ -1,0 +1,29 @@
+name: Comprobaciones
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Comprobar sintaxis Python
+        run: python -m py_compile config_runtime.py login_helper.py Scraper.py subir_youtube.py setup
+      - name: Comprobar scripts de shell
+        run: bash -n run_scraper.sh run_downloader.sh run_uploader.sh
+      - name: Mostrar configuración por defecto
+        run: python setup --show
+      - name: Comprobar scraper sin keywords
+        run: bash run_scraper.sh

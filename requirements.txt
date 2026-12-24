@@ -1,0 +1,12 @@
+# Dependencias del proyecto. Instalar en un entorno virtual:
+#   python3 -m venv venv
+#   venv/bin/pip install -r requirements.txt
+
+playwright==1.62.0
+requests==2.34.2
+yt-dlp[default]==2026.8.19
+
+# Opcional: reduce la detección de bot del Scraper si TikTok empieza a
+# bloquear el scraping. El proyecto funciona sin él (no está instalado en
+# la Pi actual); si lo añades, Scraper.py lo detecta solo (try/except).
+# playwright-stealth

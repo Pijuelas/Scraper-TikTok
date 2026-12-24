@@ -1,0 +1,14 @@
+[Unit]
+Description=Servidor Python TikTok Curator
+After=network.target
+
+[Service]
+Type=simple
+User=TU_USUARIO
+WorkingDirectory=/home/TU_USUARIO/Scraper-TikTok
+ExecStart=/home/TU_USUARIO/Scraper-TikTok/venv/bin/python /home/TU_USUARIO/Scraper-TikTok/server.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

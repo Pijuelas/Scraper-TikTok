@@ -1,0 +1,11 @@
+[Unit]
+Description=TikTok Curator - Scraper (busca vídeos nuevos por keyword)
+After=network.target
+
+[Service]
+Type=oneshot
+User=TU_USUARIO
+WorkingDirectory=/home/TU_USUARIO/Scraper-TikTok
+ExecStart=/home/TU_USUARIO/Scraper-TikTok/run_scraper.sh
+StandardOutput=journal
+StandardError=journal

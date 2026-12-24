@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "TikCurator",
+  "short_name": "TikCurator",
+  "description": "Curación de vídeos de TikTok — aprobar, rechazar y etiquetar",
+  "start_url": "/tiktok-curator.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0D0D0F",
+  "theme_color": "#0D0D0F",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
