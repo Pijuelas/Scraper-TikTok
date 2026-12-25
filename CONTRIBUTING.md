@@ -18,8 +18,10 @@ sin convertirlo en dependencia obligatoria.
 ## Comprobaciones antes de enviar un cambio
 
 ```bash
-python3 -m py_compile config_runtime.py login_helper.py Scraper.py subir_youtube.py setup
+python3 -m py_compile config_runtime.py i18n.py error_translator.py telegram_notifier.py login_helper.py Scraper.py Downloader.py subir_youtube.py Podador.py server.py setup
 bash -n run_scraper.sh run_downloader.sh run_uploader.sh
+node --check ui_i18n.js
+python3 -m json.tool Data/Parametros/errores.json > /dev/null
 python3 setup --show
 ./run_scraper.sh   # sin keywords configuradas debe avisar y salir sin error
 ```
@@ -37,6 +39,9 @@ Las mismas comprobaciones se ejecutan en GitHub Actions.
   petición explícita y documentada.
 - No añadas nombres de creadores, temas de ejemplo ni supuestos de país, idioma
   o zona horaria en la interfaz, los valores por defecto ni la documentación.
-- Actualiza `README.md` y `SKILL.md` cuando cambie el comportamiento visible o
-  el flujo de instalación.
+- Actualiza `README.md`, `README.en.md` y `SKILL.md` cuando cambie el
+  comportamiento visible o el flujo de instalación.
+- Todo texto visible para el usuario (consola, web, setup y errores) debe
+  mantener las versiones en español e inglés; usa `i18n.py` (`tr(es, en)`) en
+  Python y `ui_i18n.js` (`T(es, en)`) en la web.
 - No hagas commit ni push de cambios ajenos sin autorización.

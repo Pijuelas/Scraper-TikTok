@@ -20,9 +20,13 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Comprobar sintaxis Python
-        run: python -m py_compile config_runtime.py login_helper.py Scraper.py subir_youtube.py setup
+        run: python -m py_compile config_runtime.py i18n.py error_translator.py telegram_notifier.py login_helper.py Scraper.py Downloader.py subir_youtube.py Podador.py server.py setup
       - name: Comprobar scripts de shell
         run: bash -n run_scraper.sh run_downloader.sh run_uploader.sh
+      - name: Comprobar JavaScript de la web
+        run: node --check ui_i18n.js
+      - name: Comprobar JSON de errores
+        run: python -m json.tool Data/Parametros/errores.json > /dev/null
       - name: Mostrar configuración por defecto
         run: python setup --show
       - name: Comprobar scraper sin keywords

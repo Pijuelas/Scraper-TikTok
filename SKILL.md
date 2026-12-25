@@ -47,7 +47,11 @@ se puedan comprobar. Si algo no se puede validar en el entorno del usuario
   El flujo canónico es clonar o copiar el proyecto, crear el `venv` y ejecutar
   `./setup`. No pidas Docker ni des por hecho que existe un sandbox.
 - **Idioma:** responde y documenta en el idioma del usuario (en español si
-  habla español), con explicaciones claras y sin jerga innecesaria.
+  habla español), con explicaciones claras y sin jerga innecesaria. La consola,
+  `./setup`, los errores y la web detectan español/inglés automáticamente; en
+  scripts se puede forzar con `TIKTOK_LANG=es` o `TIKTOK_LANG=en`, y en la web
+  hay un botón `EN` / `ES`. La documentación está en `README.md` (español) y
+  `README.en.md` (inglés).
 
 ## Flujo de instalación paso a paso
 
@@ -103,9 +107,10 @@ Ejecuta:
 ./setup
 ```
 
-El asistente pide los datos en español y trae valores por defecto seguros. Si
-el usuario te pidió instalar con los valores recomendados, indícale que pulse
-**Enter** en todo salvo en las keywords, donde debe escribir sus propios temas.
+El asistente pide los datos en el idioma del sistema (español o inglés) y trae
+valores por defecto seguros. Si el usuario te pidió instalar con los valores
+recomendados, indícale que pulse **Enter** en todo salvo en las keywords, donde
+debe escribir sus propios temas.
 
 Guía al usuario sobre cada bloque:
 

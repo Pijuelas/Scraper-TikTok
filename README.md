@@ -2,6 +2,8 @@
 
 [![Comprobaciones](https://github.com/Pijuelas/Scraper-TikTok/actions/workflows/ci.yml/badge.svg)](https://github.com/Pijuelas/Scraper-TikTok/actions/workflows/ci.yml)
 
+**Idioma / Language:** Español · [English](README.en.md)
+
 Pipeline que busca vídeos de TikTok por palabra clave, los deja disponibles
 para curarlos a mano en una web sencilla, descarga los aprobados y los sube
 (con programación automática) a YouTube. Pensado para ejecutarse de forma
@@ -81,15 +83,19 @@ Scraper-TikTok/
 ├── AGENTS.md                # Reglas del proyecto para agentes de IA
 ├── CONTRIBUTING.md          # Guía breve para contribuir y ejecutar comprobaciones
 ├── SECURITY.md              # Política de seguridad y manejo de credenciales
+├── README.md                # Esta documentación (español)
+├── README.en.md             # Documentación en inglés
 ├── LICENSE                  # Licencia MIT
 ├── .github/workflows/ci.yml # Comprobaciones automáticas en GitHub Actions
 ├── config_runtime.py        # Carga Data/Parametros/config.json con valores por defecto
+├── i18n.py                  # Detección de idioma y traducción ES/EN (consola, setup y errores)
 ├── login_helper.py          # Login con pantalla y login remoto web/headless
 ├── Scraper.py               # Busca vídeos en TikTok por keyword
 ├── Downloader.py            # Descarga con yt-dlp los aprobados en la web
 ├── subir_youtube.py         # Sube/programa en YouTube los descargados
 ├── Podador.py               # Poda los JSON de vídeos ya terminados
 ├── server.py                + tiktok-curator.html + Selector.html   (web de curación)
+├── ui_i18n.js               # Traducción ES/EN compartida por las páginas web
 ├── sw.js / manifest.json / icons/                                    (PWA instalable)
 ├── error_translator.py      + telegram_notifier.py                 (notificaciones de error)
 ├── run_scraper.sh / run_downloader.sh / run_uploader.sh             (wrappers para systemd)
@@ -401,9 +407,16 @@ añade una entrada al JSON:
 {
   "patron": "texto a buscar dentro del error (sin distinguir mayúsculas)",
   "mensaje": "Explicación clara, puede usar {error} como placeholder",
-  "solucion": "Qué hacer al respecto"
+  "solucion": "Qué hacer al respecto",
+  "patron_en": "text to match in the error (case-insensitive)",
+  "mensaje_en": "Clear explanation, may use {error} as placeholder",
+  "solucion_en": "What to do about it"
 }
 ```
+
+Los campos `patron_en`, `mensaje_en` y `solucion_en` son opcionales pero
+recomendados: permiten que los avisos de Telegram salgan en inglés cuando el
+sistema está configurado en inglés. Si faltan, se usa la plantilla en español.
 
 Los patrones más específicos deben ir **antes** que los genéricos en la lista
 (el primero que encaje gana); la entrada `"defecto"` es el mensaje de último
@@ -444,11 +457,40 @@ comprobaciones mínimas se ejecutan también en GitHub Actions y se pueden
 reproducir en local con:
 
 ```bash
-python3 -m py_compile config_runtime.py login_helper.py Scraper.py subir_youtube.py setup
+python3 -m py_compile config_runtime.py i18n.py error_translator.py telegram_notifier.py login_helper.py Scraper.py Downloader.py subir_youtube.py Podador.py server.py setup
 bash -n run_scraper.sh run_downloader.sh run_uploader.sh
+node --check ui_i18n.js
+python3 -m json.tool Data/Parametros/errores.json > /dev/null
 python3 setup --show
 ```
 
-## 12. Licencia
+## 12. Idioma (ES/EN)
+
+La aplicación detecta el idioma del sistema y del navegador, y permite cambiarlo
+en la interfaz web cuando se quiera:
+
+- **Consola, `./setup`, errores y avisos de Telegram:** se usa español si el
+  locale del sistema empieza por `es`; en cualquier otro caso se usa inglés. Para
+  forzar un idioma concreto en scripts y en el asistente:
+  ```bash
+  TIKTOK_LANG=es ./setup --show
+  TIKTOK_LANG=en python3 Scraper.py --help
+  TIKTOK_LANG=es python3 subir_youtube.py --status
+  ```
+  El archivo `i18n.py` centraliza la detección (`idioma_actual()`) y la
+  traducción (`tr(es, en)`). Las plantillas de error de
+  `Data/Parametros/errores.json` admiten los campos ingleses opcionales
+  `patron_en`, `mensaje_en` y `solucion_en`.
+- **Interfaz web (`tiktok-curator.html` y `Selector.html`):** usa el idioma
+  guardado en el navegador (`localStorage`, clave `tikcurator_lang`) o, si no
+  hay preferencia guardada, el idioma del navegador. El botón `EN` / `ES` de la
+  cabecera cambia el idioma al momento y recuerda la elección. `ui_i18n.js`
+  contiene los textos estáticos compartidos y expone `T(es, en)` para los
+  textos dinámicos.
+- **Documentación:** este archivo está en español y `README.en.md` es su versión
+  en inglés. Los mensajes de la web y de consola no dependen del idioma de la
+  documentación.
+
+## 13. Licencia
 
 Distribuido bajo licencia MIT. Consulta `LICENSE`.

@@ -2,7 +2,7 @@
   "id": "/",
   "name": "TikCurator",
   "short_name": "TikCurator",
-  "description": "Curación de vídeos de TikTok — aprobar o rechazar",
+  "description": "TikTok video curation — approve or reject · Curación de vídeos de TikTok — aprobar o rechazar",
   "start_url": "/tiktok-curator.html",
   "scope": "/",
   "display": "standalone",

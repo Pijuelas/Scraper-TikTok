@@ -14,11 +14,27 @@ cd "$PROJECT_DIR" || exit 1
 # Evitar dos subidas a la vez (p.ej. arranque + fin de descarga)
 exec 9>"/tmp/tiktok-uploader.lock"
 if ! flock -n 9; then
-    echo "[$(date "+%Y-%m-%d %H:%M:%S")] UPLOADER: ya hay otra ejecución en curso, salgo"
+    log_msg "UPLOADER: ya hay otra ejecución en curso, salgo" "UPLOADER: another run is already in progress, exiting"
     exit 0
 fi
 
 VENV_PYTHON="$PROJECT_DIR/venv/bin/python"
+
+lang_es() {
+    local loc="${TIKTOK_LANG:-${LC_ALL:-${LC_MESSAGES:-$LANG}}}"
+    case "${loc,,}" in es*) return 0;; esac
+    return 1
+}
+
+msg() {
+    local text
+    if lang_es; then text="$1"; else text="$2"; fi
+    echo "$text"
+}
+
+log_msg() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $(if lang_es; then echo "$1"; else echo "$2"; fi)"
+}
 CONFIG_RUNTIME="$PROJECT_DIR/config_runtime.py"
 
 cfg_get() {
@@ -39,15 +55,15 @@ MAX_SUBIDAS_24H=$(cfg_get uploader.max_subidas_24h 1)
 MAX_SUBIDAS_SEMANA=$(cfg_get uploader.videos_por_semana 7)
 MAX_INTENTOS=$(cfg_get uploader.max_intentos 3)
 
-echo "[$(date "+%Y-%m-%d %H:%M:%S")] UPLOADER: iniciando (máx. $MAX_SUBIDAS_SEMANA vídeos/7 días, $MAX_SUBIDAS_24H/24h, $MAX_UPLOADS por ejecución, horizonte $HORIZONTE_DIAS día(s))"
+log_msg "UPLOADER: iniciando (máx. $MAX_SUBIDAS_SEMANA vídeos/7 días, $MAX_SUBIDAS_24H/24h, $MAX_UPLOADS por ejecución, horizonte $HORIZONTE_DIAS día(s))" "UPLOADER: starting (max $MAX_SUBIDAS_SEMANA videos/7 days, $MAX_SUBIDAS_24H/24h, $MAX_UPLOADS per run, horizon $HORIZONTE_DIAS day(s))"
 "$VENV_PYTHON" subir_youtube.py \
     --max-uploads "$MAX_UPLOADS" \
     --max-subidas-24h "$MAX_SUBIDAS_24H" \
     --max-subidas-semana "$MAX_SUBIDAS_SEMANA" \
     --horizonte-dias "$HORIZONTE_DIAS" \
     --max-intentos "$MAX_INTENTOS"
-echo "[$(date "+%Y-%m-%d %H:%M:%S")] UPLOADER: terminado"
+log_msg "UPLOADER: terminado" "UPLOADER: finished"
 
-echo "[$(date "+%Y-%m-%d %H:%M:%S")] PODADOR: podando vídeos ya terminados"
+log_msg "PODADOR: podando vídeos ya terminados" "PODADOR: pruning finished videos"
 "$VENV_PYTHON" Podador.py --apply
-echo "[$(date "+%Y-%m-%d %H:%M:%S")] PODADOR: terminado"
+log_msg "PODADOR: terminado" "PODADOR: finished"

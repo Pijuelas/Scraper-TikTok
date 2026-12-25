@@ -30,6 +30,8 @@ import shutil
 from pathlib import Path
 from datetime import datetime
 
+from i18n import tr
+
 DRY_RUN = "--apply" not in sys.argv
 
 DATA_DIR = Path("Data")
@@ -77,7 +79,8 @@ def main():
                 podados_aqui += 1
 
         if podados_aqui == 0:
-            print(f"{fname}: nada que podar ({len(videos)} vídeos)")
+            print(tr(f"{fname}: nada que podar ({len(videos)} vídeos)",
+                     f"{fname}: nothing to prune ({len(videos)} videos)"))
             total_antes += raw_antes
             total_despues += raw_antes
             continue
@@ -85,8 +88,10 @@ def main():
         nuevo_json = json.dumps(contenido, ensure_ascii=False, indent=2)
         raw_despues = len(nuevo_json.encode("utf-8"))
 
-        print(f"{fname}: {podados_aqui}/{len(videos)} vídeos podados  "
-              f"({raw_antes/1024:.1f} KB -> {raw_despues/1024:.1f} KB)")
+        print(tr(f"{fname}: {podados_aqui}/{len(videos)} vídeos podados  "
+                 f"({raw_antes/1024:.1f} KB -> {raw_despues/1024:.1f} KB)",
+                 f"{fname}: {podados_aqui}/{len(videos)} videos pruned  "
+                 f"({raw_antes/1024:.1f} KB -> {raw_despues/1024:.1f} KB)"))
 
         total_antes += raw_antes
         total_despues += raw_despues
@@ -101,12 +106,16 @@ def main():
                 out.write(nuevo_json)
 
     print()
-    print(f"Total podados: {total_podados} vídeos")
-    print(f"Tamaño total: {total_antes/1024:.1f} KB -> {total_despues/1024:.1f} KB "
-          f"({(1 - total_despues/max(total_antes,1))*100:.0f}% menos)")
+    print(tr(f"Total podados: {total_podados} vídeos",
+             f"Total pruned: {total_podados} videos"))
+    print(tr(f"Tamaño total: {total_antes/1024:.1f} KB -> {total_despues/1024:.1f} KB "
+             f"({(1 - total_despues/max(total_antes,1))*100:.0f}% menos)",
+             f"Total size: {total_antes/1024:.1f} KB -> {total_despues/1024:.1f} KB "
+             f"({(1 - total_despues/max(total_antes,1))*100:.0f}% smaller)"))
 
     if DRY_RUN:
-        print("\n(DRY RUN — no se ha escrito nada. Ejecuta con --apply para aplicar.)")
+        print(tr("\n(DRY RUN — no se ha escrito nada. Ejecuta con --apply para aplicar.)",
+                 "\n(DRY RUN — nothing was written. Run with --apply to apply.)"))
 
 
 if __name__ == "__main__":

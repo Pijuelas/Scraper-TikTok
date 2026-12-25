@@ -18,6 +18,8 @@ import re
 import sys
 from pathlib import Path
 
+from i18n import tr
+
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_FILE = BASE_DIR / "Data" / "Parametros" / "config.json"
 
@@ -139,7 +141,10 @@ def cargar_config() -> dict:
             with open(CONFIG_FILE, encoding="utf-8") as f:
                 datos = json.load(f)
         except Exception as e:
-            print(f"[config_runtime] Aviso: no se pudo leer {CONFIG_FILE}: {e}", file=sys.stderr)
+            print(tr(
+                f"[config_runtime] Aviso: no se pudo leer {CONFIG_FILE}: {e}",
+                f"[config_runtime] Warning: could not read {CONFIG_FILE}: {e}",
+            ), file=sys.stderr)
             datos = {}
     if not isinstance(datos, dict):
         datos = {}
@@ -173,5 +178,8 @@ if __name__ == "__main__":
         for kw in _get(cfg, "scraper.keywords") or []:
             print(kw)
     else:
-        print("Uso: config_runtime.py [--get seccion.clave | --keywords]", file=sys.stderr)
+        print(tr(
+            "Uso: config_runtime.py [--get seccion.clave | --keywords]",
+            "Usage: config_runtime.py [--get section.key | --keywords]",
+        ), file=sys.stderr)
         sys.exit(2)

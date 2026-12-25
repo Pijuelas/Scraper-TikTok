@@ -19,6 +19,7 @@ except ImportError:
     requests = None
 
 from error_translator import translator
+from i18n import tr
 
 log = logging.getLogger(__name__)
 
@@ -46,7 +47,8 @@ def cargar_config_telegram() -> dict:
             with open(TELEGRAM_CONFIG, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception as e:
-            log.warning(f"No se pudo leer {TELEGRAM_CONFIG.name}: {e}")
+            log.warning(tr(f"No se pudo leer {TELEGRAM_CONFIG.name}: {e}",
+                           f"Could not read {TELEGRAM_CONFIG.name}: {e}"))
             return {}
     return {}
 
@@ -75,16 +77,19 @@ def enviar_todos_los_errores() -> bool:
         longitud += len(msg) + 3
     omitidos = len(_errores_acumulados) - len(partes)
     if omitidos:
-        partes.append(f"<i>… y {omitidos} error(es) más (ver journalctl)</i>")
+        partes.append(tr(f"<i>… y {omitidos} error(es) más (ver journalctl)</i>",
+                         f"<i>… and {omitidos} more error(s) (see journalctl)</i>"))
     mensaje_completo = "\n\n\n".join(partes)
 
     config = cargar_config_telegram()
     if not config.get("bot_token") or not config.get("chat_id"):
-        log.warning("⚠️ Telegram no configurado (falta bot_token/chat_id en telegram_config.json)")
+        log.warning(tr("⚠️ Telegram no configurado (falta bot_token/chat_id en telegram_config.json)",
+                       "⚠️ Telegram not configured (missing bot_token/chat_id in telegram_config.json)"))
         return False
 
     if requests is None:
-        log.warning("⚠️ Módulo requests no instalado, no se puede notificar por Telegram")
+        log.warning(tr("⚠️ Módulo requests no instalado, no se puede notificar por Telegram",
+                       "⚠️ requests module not installed; cannot send Telegram notifications"))
         return False
 
     try:
@@ -96,10 +101,12 @@ def enviar_todos_los_errores() -> bool:
         }
         response = requests.post(url, data=data, timeout=10)
         if response.status_code != 200:
-            log.warning(f"Telegram respondió {response.status_code}: {response.text[:200]}")
+            log.warning(tr(f"Telegram respondió {response.status_code}: {response.text[:200]}",
+                           f"Telegram responded {response.status_code}: {response.text[:200]}"))
         return response.status_code == 200
     except Exception as e:
-        log.warning(f"Error enviando mensaje a Telegram: {e}")
+        log.warning(tr(f"Error enviando mensaje a Telegram: {e}",
+                       f"Error sending Telegram message: {e}"))
         return False
     finally:
         limpiar_errores()
@@ -121,4 +128,4 @@ def notificar_error_general(error: str, contexto: str = "", fuente: str = "") ->
 def notificar_error_critico(error: str, fuente: str = "") -> None:
     """Acumula un error crítico que detiene la ejecución del script."""
     mensaje = translator.traducir_para_telegram(error, "", fuente)
-    agregar_error(f"🚨 <b>ERROR CRÍTICO</b>\n{mensaje}")
+    agregar_error(f"🚨 <b>{tr('ERROR CRÍTICO', 'CRITICAL ERROR')}</b>\n{mensaje}")

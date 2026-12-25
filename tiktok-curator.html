@@ -546,6 +546,7 @@ main{flex:1;padding:18px 20px;overflow-y:auto;min-width:0;}
 
 <div class="toast" id="toast"></div>
 
+<script src="ui_i18n.js"></script>
 <script>
 // ══════════════════════════════════════════════════════════
 //  STATE
@@ -557,6 +558,7 @@ let sortField     = 'viral_score';
 let sortDir       = 'desc';
 let lastFiltered  = [];
 let showAll       = false; // false = only unseen/unclassified
+let saveState     = 'hidden'; // estado actual del botón Guardar
 let currentFileName = ''; // filename currently open from server
 
 // ══════════════════════════════════════════════════════════
@@ -577,10 +579,10 @@ function recomputeMaxes(arr){
 }
 function viralScore(v){return(rawViralScore(v)/_maxScore)*100;}
 function engTier(pct){
-  if(pct>=15)return{cls:'eng-viral',label:'VIRAL'};
-  if(pct>=8) return{cls:'eng-high', label:'ALTO'};
-  if(pct>=3) return{cls:'eng-med',  label:'MED'};
-  return{cls:'eng-low',label:'BAJO'};
+  if(pct>=15)return{cls:'eng-viral',label:T('VIRAL','VIRAL')};
+  if(pct>=8) return{cls:'eng-high', label:T('ALTO','HIGH')};
+  if(pct>=3) return{cls:'eng-med',  label:T('MED','MED')};
+  return{cls:'eng-low',label:T('BAJO','LOW')};
 }
 function sortValue(v,field){
   if(field==='views')     return v.views||0;
@@ -612,12 +614,12 @@ function resetNumericFilters(){['minViews','minLikes','minEngagement','minViewsF
 function computeGroups(sorted,mode,metric){
   if(mode==='none')return[{label:null,items:sorted}];
   const val=v=>{if(metric==='views')return v.views||0;if(metric==='likes')return v.likes||0;if(metric==='engagement')return engagement(v);return viralScore(v);};
-  if(mode==='top5'){const top=sorted.slice(0,5),rest=sorted.slice(5);const g=[{label:'🏆 Top 5',color:'var(--amber)',items:top}];if(rest.length)g.push({label:'Resto',color:'var(--text-faint)',items:rest});return g;}
-  if(mode==='top10pct'){const t=_pct(sorted,val,0.1);return _split(sorted,val,[{above:t,label:'🔥 Top 10%',color:'var(--accent)'},{label:'Resto',color:'var(--text-faint)'}]);}
-  if(mode==='top25pct'){const t75=_pct(sorted,val,0.25),t50=_pct(sorted,val,0.5);return [{label:'🔥 Top 25%',color:'var(--accent)',items:sorted.filter(v=>val(v)>=t75)},{label:'📈 Medio',color:'var(--amber)',items:sorted.filter(v=>val(v)>=t50&&val(v)<t75)},{label:'📉 Bajo',color:'var(--text-faint)',items:sorted.filter(v=>val(v)<t50)}].filter(g=>g.items.length);}
-  if(mode==='quartiles'){const vs=[...sorted].map(val).sort((a,b)=>b-a);const q=p=>vs[Math.floor(vs.length*p)]||0;return [{label:'Q1 — Top',color:'var(--accent)',items:sorted.filter(v=>val(v)>=q(0.25))},{label:'Q2',color:'var(--amber)',items:sorted.filter(v=>val(v)>=q(0.5)&&val(v)<q(0.25))},{label:'Q3',color:'var(--cyan)',items:sorted.filter(v=>val(v)>=q(0.75)&&val(v)<q(0.5))},{label:'Q4 — Bajo',color:'var(--text-faint)',items:sorted.filter(v=>val(v)<q(0.75))}].filter(g=>g.items.length);}
-  if(mode==='engagement_tier'){return [{label:'🚀 VIRAL ≥15%',color:'var(--purple)',items:sorted.filter(v=>engagement(v)>=15)},{label:'🔥 Alto 8–15%',color:'var(--accent)',items:sorted.filter(v=>engagement(v)>=8&&engagement(v)<15)},{label:'📈 Medio 3–8%',color:'var(--amber)',items:sorted.filter(v=>engagement(v)>=3&&engagement(v)<8)},{label:'📉 Bajo <3%',color:'var(--text-faint)',items:sorted.filter(v=>engagement(v)<3)}].filter(g=>g.items.length);}
-  if(mode==='status'){return ['approved','pending','rejected'].map(s=>({label:{approved:'✓ Aprobados',pending:'⏱ Pendientes',rejected:'✗ Rechazados'}[s],color:{approved:'var(--green)',pending:'var(--amber)',rejected:'var(--red)'}[s],items:sorted.filter(v=>v.status===s)})).filter(g=>g.items.length);}
+  if(mode==='top5'){const top=sorted.slice(0,5),rest=sorted.slice(5);const g=[{label:T('🏆 Top 5','🏆 Top 5'),color:'var(--amber)',items:top}];if(rest.length)g.push({label:T('Resto','Rest'),color:'var(--text-faint)',items:rest});return g;}
+  if(mode==='top10pct'){const t=_pct(sorted,val,0.1);return _split(sorted,val,[{above:t,label:T('🔥 Top 10%','🔥 Top 10%'),color:'var(--accent)'},{label:T('Resto','Rest'),color:'var(--text-faint)'}]);}
+  if(mode==='top25pct'){const t75=_pct(sorted,val,0.25),t50=_pct(sorted,val,0.5);return [{label:T('🔥 Top 25%','🔥 Top 25%'),color:'var(--accent)',items:sorted.filter(v=>val(v)>=t75)},{label:T('📈 Medio','📈 Medium'),color:'var(--amber)',items:sorted.filter(v=>val(v)>=t50&&val(v)<t75)},{label:T('📉 Bajo','📉 Low'),color:'var(--text-faint)',items:sorted.filter(v=>val(v)<t50)}].filter(g=>g.items.length);}
+  if(mode==='quartiles'){const vs=[...sorted].map(val).sort((a,b)=>b-a);const q=p=>vs[Math.floor(vs.length*p)]||0;return [{label:T('Q1 — Top','Q1 — Top'),color:'var(--accent)',items:sorted.filter(v=>val(v)>=q(0.25))},{label:'Q2',color:'var(--amber)',items:sorted.filter(v=>val(v)>=q(0.5)&&val(v)<q(0.25))},{label:'Q3',color:'var(--cyan)',items:sorted.filter(v=>val(v)>=q(0.75)&&val(v)<q(0.5))},{label:T('Q4 — Bajo','Q4 — Low'),color:'var(--text-faint)',items:sorted.filter(v=>val(v)<q(0.75))}].filter(g=>g.items.length);}
+  if(mode==='engagement_tier'){return [{label:T('🚀 VIRAL ≥15%','🚀 VIRAL ≥15%'),color:'var(--purple)',items:sorted.filter(v=>engagement(v)>=15)},{label:T('🔥 Alto 8–15%','🔥 High 8–15%'),color:'var(--accent)',items:sorted.filter(v=>engagement(v)>=8&&engagement(v)<15)},{label:T('📈 Medio 3–8%','📈 Medium 3–8%'),color:'var(--amber)',items:sorted.filter(v=>engagement(v)>=3&&engagement(v)<8)},{label:T('📉 Bajo <3%','📉 Low <3%'),color:'var(--text-faint)',items:sorted.filter(v=>engagement(v)<3)}].filter(g=>g.items.length);}
+  if(mode==='status'){return ['approved','pending','rejected'].map(s=>({label:{approved:T('✓ Aprobados','✓ Approved'),pending:T('⏱ Pendientes','⏱ Pending'),rejected:T('✗ Rechazados','✗ Rejected')}[s],color:{approved:'var(--green)',pending:'var(--amber)',rejected:'var(--red)'}[s],items:sorted.filter(v=>v.status===s)})).filter(g=>g.items.length);}
   return[{label:null,items:sorted}];
 }
 function _pct(sorted,valFn,pct){const vs=[...sorted].map(valFn).sort((a,b)=>b-a);return vs[Math.floor(vs.length*pct)-1]||0;}
@@ -627,7 +629,7 @@ function _split(sorted,valFn,tiers){const groups=[];let rem=[...sorted];for(let 
 //  BUILD CARD HTML (pure function, no side effects)
 // ══════════════════════════════════════════════════════════
 function buildCardHTML(video, rank, isList) {
-  const statusLabel={pending:'pendiente',approved:'aprobado',rejected:'rechazado'};
+  const statusLabel={pending:T('pendiente','pending'),approved:T('aprobado','approved'),rejected:T('rechazado','rejected')};
   const badgeClass ={pending:'badge-pending',approved:'badge-approved',rejected:'badge-rejected'};
   const engPct  = engagement(video);
   const tier    = engTier(engPct);
@@ -640,14 +642,14 @@ function buildCardHTML(video, rank, isList) {
   return `
     <div class="rank-badge ${rankClass}">${rank}</div>
     <div class="embed-container" id="ec-${video.id}">
-      ${url ? `<iframe src="${url}" allowfullscreen allow="autoplay;clipboard-write;encrypted-media;picture-in-picture" loading="lazy" onload="this.closest('.embed-container').classList.add('loaded')"></iframe>` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-faint);font-size:12px;">Sin URL</div>`}
+      ${url ? `<iframe src="${url}" allowfullscreen allow="autoplay;clipboard-write;encrypted-media;picture-in-picture" loading="lazy" onload="this.closest('.embed-container').classList.add('loaded')"></iframe>` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-faint);font-size:12px;">${T('Sin URL','No URL')}</div>`}
       <span class="status-badge ${badgeClass[video.status]||'badge-pending'}" id="sb-${video.id}">${statusLabel[video.status]||video.status}</span>
     </div>
     <div class="metric-panel">
       <div class="metric-big-row">
         <div class="metric-big views">
           <div class="metric-big-value">${fmtNum(video.views)}</div>
-          <div class="metric-big-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Visualizaciones</div>
+          <div class="metric-big-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>${T('Visualizaciones','Views')}</div>
           <div class="bar-wrap"><div class="bar-fill" style="width:${viewsPct}%"></div></div>
         </div>
         <div class="metric-big likes">
@@ -665,7 +667,7 @@ function buildCardHTML(video, rank, isList) {
         <span class="eng-label">${engPct.toFixed(2)}% eng.</span>
       </div>
       <div class="score-row">
-        <span class="score-label">Score viral</span>
+        <span class="score-label">${T('Score viral','Viral score')}</span>
         <div class="score-bar-wrap"><div class="score-bar-fill" style="width:${vScore.toFixed(1)}%"></div></div>
         <span class="score-value">${vScore.toFixed(0)}</span>
       </div>
@@ -673,21 +675,21 @@ function buildCardHTML(video, rank, isList) {
     <div class="card-body">
       <div class="creator-row">
         <div class="creator-avatar">${initials(video.creator_id)}</div>
-        <span class="creator-name">${video.creator_id?`@${String(video.creator_id).replace(/^@/,'')}`:'Desconocido'}</span>
+        <span class="creator-name">${video.creator_id?`@${String(video.creator_id).replace(/^@/,'')}`:T('Desconocido','Unknown')}</span>
         ${video.publish_date?`<span class="pub-date">${fmtDate(video.publish_date)}</span>`:''}
       </div>
-      <div class="card-title">${video.title||'Sin título'}</div>
+      <div class="card-title">${video.title||T('Sin título','Untitled')}</div>
       ${video.description&&!isList?`<div class="card-desc">${video.description}</div>`:''}
     </div>
     <div class="card-actions">
       <button class="btn btn-success" onclick="setStatus('${video.id}','approved')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Aprobar
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>${T('Aprobar','Approve')}
       </button>
       <button class="btn btn-danger" onclick="setStatus('${video.id}','rejected')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Rechazar
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>${T('Rechazar','Reject')}
       </button>
       <button class="btn btn-amber" onclick="setStatus('${video.id}','pending')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Pend.
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${T('Pend.','Pending')}
       </button>
       ${video.url?`<a class="btn-link" href="${video.url}" target="_blank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>TikTok</a>`:''}
     </div>`;
@@ -741,11 +743,14 @@ function renderAll() {
   grid.className = 'video-grid' + (isList ? ' list-view' : '');
 
   if (!filtered.length) {
-    grid.innerHTML = `<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div><h3>Sin resultados</h3><p>Ajusta los filtros.</p></div>`;
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div><h3>${T('Sin resultados','No results')}</h3><p>${T('Ajusta los filtros.','Adjust the filters.')}</p></div>`;
     document.getElementById('resultsCount').textContent = '';
     return;
   }
-  document.getElementById('resultsCount').textContent = `${filtered.length} vídeo${filtered.length!==1?'s':''}`;
+  document.getElementById('resultsCount').textContent = T(
+    `${filtered.length} vídeo${filtered.length!==1?'s':''}`,
+    `${filtered.length} video${filtered.length!==1?'s':''}`
+  );
 
   // 3. Groups → ordered list of [video, rank] pairs
   const groups = computeGroups(filtered, groupMode, groupMetric);
@@ -778,7 +783,7 @@ function renderAll() {
         .reduce((s,v)=>s+engagement(v),0) / (groups.find(g=>g.label===groupLabel)?.items.length||1);
       const hdr = document.createElement('div');
       hdr.className = 'group-header';
-      hdr.innerHTML = `<span class="group-badge" style="background:rgba(0,0,0,0.5);color:${groupColor};border:1px solid ${groupColor}40">${groupLabel}</span><div class="group-line"></div><span class="group-stats">eng. prom. ${(gAvgEng||0).toFixed(1)}%</span>`;
+      hdr.innerHTML = `<span class="group-badge" style="background:rgba(0,0,0,0.5);color:${groupColor};border:1px solid ${groupColor}40">${groupLabel}</span><div class="group-line"></div><span class="group-stats">${T('eng. prom.','avg. eng.')} ${(gAvgEng||0).toFixed(1)}%</span>`;
       fragment.appendChild(hdr);
     }
 
@@ -804,7 +809,7 @@ function renderAll() {
       // Update status badge text
       const sb = card.querySelector('.status-badge');
       if (sb) {
-        const sl = {pending:'pendiente',approved:'aprobado',rejected:'rechazado'};
+        const sl = {pending:T('pendiente','pending'),approved:T('aprobado','approved'),rejected:T('rechazado','rejected')};
         const sc = {pending:'badge-pending',approved:'badge-approved',rejected:'badge-rejected'};
         sb.textContent = sl[video.status] || video.status;
         sb.className   = `status-badge ${sc[video.status]||'badge-pending'}`;
@@ -877,10 +882,11 @@ function removeCardFromView(card) {
   if (!card || !grid || card.parentNode !== grid) return;
   card.remove();
   const remaining = grid.querySelectorAll('.video-card[data-id]').length;
-  document.getElementById('resultsCount').textContent =
-    remaining ? `${remaining} vídeo${remaining!==1?'s':''}` : '';
+  document.getElementById('resultsCount').textContent = remaining
+    ? T(`${remaining} vídeo${remaining!==1?'s':''}`, `${remaining} video${remaining!==1?'s':''}`)
+    : '';
   if (remaining === 0) {
-    grid.innerHTML = `<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div><h3>Sin resultados</h3><p>Ajusta los filtros o pulsa "Todos" para ver los ya clasificados.</p></div>`;
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div><h3>${T('Sin resultados','No results')}</h3><p>${T('Ajusta los filtros o pulsa "Todos" para ver los ya clasificados.','Adjust the filters or click "All" to see already classified videos.')}</p></div>`;
   }
 }
 
@@ -896,7 +902,7 @@ function setStatus(id, status) {
   if (status === 'rejected' && card) {
     card.className = 'video-card status-rejected rejecting';
     const sb = card.querySelector('.status-badge');
-    if (sb) { sb.textContent = 'rechazado'; sb.className = 'status-badge badge-rejected'; }
+    if (sb) { sb.textContent = T('rechazado','rejected'); sb.className = 'status-badge badge-rejected'; }
 
     // Animate, then either remove the card from view (if "solo nuevos" is
     // active) or move it to the bottom of the grid. Either way this only
@@ -925,7 +931,7 @@ function setStatus(id, status) {
         card.className = `video-card status-${status}`;
         const sb = card.querySelector('.status-badge');
         if (sb) {
-          const sl={pending:'pendiente',approved:'aprobado',rejected:'rechazado'};
+          const sl={pending:T('pendiente','pending'),approved:T('aprobado','approved'),rejected:T('rechazado','rejected')};
           const sc={pending:'badge-pending',approved:'badge-approved',rejected:'badge-rejected'};
           sb.textContent = sl[status]; sb.className = `status-badge ${sc[status]}`;
         }
@@ -935,7 +941,7 @@ function setStatus(id, status) {
   }
 
   markDirty();
-  const lbl={approved:'✓ Aprobado',rejected:'✗ Rechazado',pending:'⏱ Marcado pendiente'};
+  const lbl={approved:T('✓ Aprobado','✓ Approved'),rejected:T('✗ Rechazado','✗ Rejected'),pending:T('⏱ Marcado pendiente','⏱ Marked pending')};
   showToast(lbl[status], status==='approved'?'success':status==='rejected'?'error':'info');
 }
 
@@ -944,12 +950,12 @@ function toggleShowAll() {
   const btn   = document.getElementById('btnToggleSeen');
   const label = document.getElementById('toggleSeenLabel');
   if (showAll) {
-    label.textContent = 'Todos';
+    label.textContent = T('Todos','All');
     btn.style.background   = 'var(--accent-dim)';
     btn.style.color        = 'var(--accent)';
     btn.style.borderColor  = 'rgba(255,45,85,0.35)';
   } else {
-    label.textContent = 'Solo nuevos';
+    label.textContent = T('Solo nuevos','New only');
     btn.style.background  = '';
     btn.style.color       = '';
     btn.style.borderColor = '';
@@ -962,7 +968,12 @@ function setFilter(f){
   // Toggles active state on both the desktop sidebar nav items AND the
   // mobile status tabs — both carry a matching data-filter attribute.
   document.querySelectorAll('[data-filter]').forEach(el=>el.classList.toggle('active', el.dataset.filter===f));
-  const lbl={all:'Todos los vídeos',approved:'Vídeos aprobados',pending:'Pendientes de revisión',rejected:'Vídeos rechazados'};
+  const lbl={
+    all:T('Todos los vídeos','All videos'),
+    approved:T('Vídeos aprobados','Approved videos'),
+    pending:T('Pendientes de revisión','Pending review'),
+    rejected:T('Vídeos rechazados','Rejected videos')
+  };
   document.getElementById('pageTitle').textContent=lbl[f]||f;
   renderAll();
 }
@@ -1005,12 +1016,12 @@ function closeFileModal() {
 
 async function refreshFileList() {
   const listEl = document.getElementById('fileList');
-  listEl.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-faint);font-size:12px;">Cargando...</div>';
+  listEl.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-faint);font-size:12px;">${T('Cargando...','Loading...')}</div>`;
   try {
     const res   = await fetch(`${API}/api/files`);
     const files = await res.json();
     if (!files.length) {
-      listEl.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-faint);font-size:12px;">No hay archivos en Data/ todavía.<br>Crea uno nuevo arriba.</div>';
+      listEl.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-faint);font-size:12px;">${T('No hay archivos en Data/ todavía.<br>Crea uno nuevo arriba.','No files in Data/ yet.<br>Create a new one above.')}</div>`;
       return;
     }
     listEl.innerHTML = files.map(f => `
@@ -1018,10 +1029,10 @@ async function refreshFileList() {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex-shrink:0;color:var(--cyan)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
         <span class="file-item-name">${f.name}</span>
         <span class="file-item-meta">${f.modified} &nbsp; ${formatBytes(f.size)}</span>
-        <button class="file-item-del" onclick="event.stopPropagation();deleteFileOnServer('${f.name}')" title="Eliminar">×</button>
+        <button class="file-item-del" onclick="event.stopPropagation();deleteFileOnServer('${f.name}')" title="${T('Eliminar','Delete')}">×</button>
       </div>`).join('');
   } catch(e) {
-    listEl.innerHTML = `<div style="text-align:center;padding:20px;color:var(--red);font-size:12px;">Error conectando con el servidor.<br>${e.message}</div>`;
+    listEl.innerHTML = `<div style="text-align:center;padding:20px;color:var(--red);font-size:12px;">${T('Error conectando con el servidor.','Error connecting to the server.')}<br>${e.message}</div>`;
   }
 }
 
@@ -1040,7 +1051,7 @@ async function loadFileFromServer(filename) {
     let data;
     if (Array.isArray(root))       data = root;
     else if (root.videos)          data = root.videos;
-    else { showToast('Formato JSON no reconocido', 'error'); return; }
+    else { showToast(T('Formato JSON no reconocido','Unrecognized JSON format'), 'error'); return; }
 
     videos = data.map(v => {
       const clean = stripRemovedVideoFields(v);
@@ -1065,16 +1076,19 @@ async function loadFileFromServer(filename) {
     setSaveButtonState('ready');
     closeFileModal();
     renderAll();
-    showToast(`${videos.length} vídeos cargados — ${filename}`, 'success');
+    showToast(T(
+      `${videos.length} vídeos cargados — ${filename}`,
+      `${videos.length} videos loaded — ${filename}`
+    ), 'success');
   } catch(e) {
-    showToast('Error cargando archivo: ' + e.message, 'error');
+    showToast(T('Error cargando archivo: ','Error loading file: ') + e.message, 'error');
   }
 }
 
 async function createNewFile() {
   const input = document.getElementById('newFileName');
   const name  = input.value.trim();
-  if (!name) { showToast('Escribe un nombre', 'error'); return; }
+  if (!name) { showToast(T('Escribe un nombre','Enter a name'), 'error'); return; }
   try {
     const res = await fetch(`${API}/api/files`, {
       method: 'POST',
@@ -1082,30 +1096,33 @@ async function createNewFile() {
       body: JSON.stringify({ name }),
     });
     const data = await res.json();
-    if (!res.ok) { showToast(data.error || 'Error al crear', 'error'); return; }
+    if (!res.ok) { showToast(data.error || T('Error al crear','Error creating file'), 'error'); return; }
     input.value = '';
-    showToast(`Creado: ${data.file}`, 'success');
+    showToast(T(`Creado: ${data.file}`, `Created: ${data.file}`), 'success');
     await refreshFileList();
     await loadFileFromServer(data.file);
   } catch(e) {
-    showToast('Error: ' + e.message, 'error');
+    showToast(T('Error: ','Error: ') + e.message, 'error');
   }
 }
 
 async function deleteFileOnServer(filename) {
-  if (!confirm(`¿Eliminar "${filename}"? Se moverá a Data/backups/ por si acaso.`)) return;
+  if (!confirm(T(
+    `¿Eliminar "${filename}"? Se moverá a Data/backups/ por si acaso.`,
+    `Delete "${filename}"? It will be moved to Data/backups/ just in case.`
+  ))) return;
   try {
     const res = await fetch(`${API}/api/files/${encodeURIComponent(filename)}`, { method: 'DELETE' });
-    if (!res.ok) { showToast('Error al eliminar', 'error'); return; }
+    if (!res.ok) { showToast(T('Error al eliminar','Error deleting'), 'error'); return; }
     if (currentFileName === filename) {
       videos = []; currentFileName = '';
       setSaveButtonState('hidden');
       renderAll();
     }
-    showToast(`Eliminado: ${filename}`, 'info');
+    showToast(T(`Eliminado: ${filename}`, `Deleted: ${filename}`), 'info');
     await refreshFileList();
   } catch(e) {
-    showToast('Error: ' + e.message, 'error');
+    showToast(T('Error: ','Error: ') + e.message, 'error');
   }
 }
 // ══════════════════════════════════════════════════════════
@@ -1113,27 +1130,29 @@ async function deleteFileOnServer(filename) {
 // ══════════════════════════════════════════════════════════
 
 function setSaveButtonState(state) {
+  saveState = state;
   const btn   = document.getElementById('btnSave');
   const label = document.getElementById('btnSaveLabel');
   if (!btn) return;
   btn.style.display = '';
   btn.classList.remove('btn-save-active', 'btn-save-dirty');
   if (state === 'ready') {
-    label.textContent = 'Guardar';
+    label.textContent = T('Guardar','Save');
     btn.classList.add('btn-save-active');
-    btn.title = 'Guardar cambios en el archivo original (sobreescribir)';
+    btn.title = T('Guardar cambios en el archivo original (sobreescribir)','Save changes to the original file (overwrite)');
   } else if (state === 'dirty') {
-    label.textContent = 'Guardar*';
+    label.textContent = T('Guardar*','Save*');
     btn.classList.add('btn-save-active', 'btn-save-dirty');
-    btn.title = 'Hay cambios sin guardar — click para sobreescribir el archivo';
+    btn.title = T('Hay cambios sin guardar — click para sobreescribir el archivo','Unsaved changes — click to overwrite the file');
   } else if (state === 'hidden') {
     btn.style.display = 'none'; return;
   } else if (state === 'saving') {
-    label.textContent = 'Guardando…';
+    label.textContent = T('Guardando…','Saving…');
     btn.disabled = true;
   } else if (state === 'saved') {
-    label.textContent = '✓ Guardado';
+    label.textContent = T('✓ Guardado','✓ Saved');
     btn.classList.add('btn-save-active');
+    btn.title = T('Guardar cambios en el archivo original (sobreescribir)','Save changes to the original file (overwrite)');
     btn.disabled = false;
     setTimeout(() => setSaveButtonState(currentFileName ? 'ready' : 'hidden'), 2000);
   }
@@ -1147,8 +1166,8 @@ function buildSaveData() {
 }
 
 async function saveToFile() {
-  if (!videos.length)       { showToast('No hay vídeos que guardar', 'error'); return; }
-  if (!currentFileName)     { showToast('Abre primero un archivo', 'error'); return; }
+  if (!videos.length)       { showToast(T('No hay vídeos que guardar','No videos to save'), 'error'); return; }
+  if (!currentFileName)     { showToast(T('Abre primero un archivo','Open a file first'), 'error'); return; }
 
   setSaveButtonState('saving');
   const body = JSON.stringify(buildSaveData(), null, 2);
@@ -1160,12 +1179,12 @@ async function saveToFile() {
       body,
     });
     const data = await res.json();
-    if (!res.ok) { setSaveButtonState('dirty'); showToast(data.error || 'Error al guardar', 'error'); return; }
+    if (!res.ok) { setSaveButtonState('dirty'); showToast(data.error || T('Error al guardar','Error saving'), 'error'); return; }
     setSaveButtonState('saved');
-    showToast(`✓ Guardado — ${currentFileName}`, 'success');
+    showToast(T(`✓ Guardado — ${currentFileName}`, `✓ Saved — ${currentFileName}`), 'success');
   } catch(e) {
     setSaveButtonState('dirty');
-    showToast('Error de red: ' + e.message, 'error');
+    showToast(T('Error de red: ','Network error: ') + e.message, 'error');
   }
 }
 
@@ -1218,7 +1237,7 @@ function sanitizeFilename(name) {
 function doExport(format){
   const sel = document.getElementById('exportFilter').value;
   const data = sel==='current' ? lastFiltered : videos.filter(v=>sel==='all'||v.status===sel);
-  if(!data.length){showToast('No hay vídeos','error');return;}
+  if(!data.length){showToast(T('No hay vídeos','No videos'),'error');return;}
 
   const filename = sanitizeFilename(document.getElementById('exportFilename').value);
   const exportData = data.map(toExportObject);
@@ -1239,7 +1258,7 @@ function doExport(format){
     )];
     dl(new Blob([rows.join('\n')],{type:'text/csv;charset=utf-8;'}), `${filename}.csv`);
   }
-  closeExportModal();showToast('Exportado correctamente','success');
+  closeExportModal();showToast(T('Exportado correctamente','Exported successfully'),'success');
 }
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);}
 
@@ -1258,6 +1277,16 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveToFile();}
 });
 
+document.addEventListener('tikcurator-languagechange', () => {
+  // Las tarjetas existentes conservan sus iframes: solo se recrean al cambiar
+  // de idioma para actualizar todas las etiquetas dinámicas.
+  document.querySelectorAll('#videoGrid .video-card').forEach(el => el.remove());
+  setFilter(currentFilter);
+  const toggleLabel = document.getElementById('toggleSeenLabel');
+  if (toggleLabel) toggleLabel.textContent = showAll ? T('Todos','All') : T('Solo nuevos','New only');
+  setSaveButtonState(saveState);
+  if (document.getElementById('fileModal').classList.contains('open')) refreshFileList();
+});
 renderAll();
 
 // ══════════════════════════════════════════════════════════

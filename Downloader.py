@@ -31,6 +31,8 @@ ERRORES_PERMANENTES = [
 # Cualquier otro error: se desactiva tras este número de fallos seguidos
 # (con el timer cada 3 h, ~15 h reintentando). Configurable en
 # Data/Parametros/config.json (downloader.max_intentos_descarga).
+from i18n import tr
+
 try:
     from config_runtime import cargar_config
     MAX_INTENTOS_DESCARGA = int(cargar_config().get("downloader", {}).get("max_intentos_descarga", 5))
@@ -48,7 +50,8 @@ try:
         enviar_todos_los_errores,
     )
 except ImportError:
-    print("⚠️ telegram_notifier.py no encontrado. No se enviarán notificaciones de error.")
+    print(tr("⚠️ telegram_notifier.py no encontrado. No se enviarán notificaciones de error.",
+             "⚠️ telegram_notifier.py not found. Error notifications will not be sent."))
     def limpiar_errores(): pass
     def notificar_error(*a, **k): pass
     def notificar_error_general(*a, **k): pass
@@ -81,8 +84,9 @@ def procesar_archivo(archivo):
         with open(archivo, "r", encoding="utf-8") as f:
             contenido = json.load(f)
     except Exception as e:
-        log(f"✗ Error al leer {archivo}: {e}")
-        notificar_error_general(str(e), f"Downloader: leyendo {os.path.basename(archivo)}", fuente=FUENTE)
+        log(tr(f"✗ Error al leer {archivo}: {e}", f"✗ Error reading {archivo}: {e}"))
+        notificar_error_general(str(e), tr(f"Downloader: leyendo {os.path.basename(archivo)}",
+                                          f"Downloader: reading {os.path.basename(archivo)}"), fuente=FUENTE)
         return 0, 0
 
     # Adaptación: detectar si es lista o diccionario con "videos"
@@ -111,14 +115,15 @@ def procesar_archivo(archivo):
     if not pendientes:
         return 0, 0
 
-    log(f"── {os.path.basename(archivo)}: {len(pendientes)} vídeo(s) pendiente(s) de descargar")
+    log(tr(f"── {os.path.basename(archivo)}: {len(pendientes)} vídeo(s) pendiente(s) de descargar",
+           f"── {os.path.basename(archivo)}: {len(pendientes)} video(s) pending download"))
 
     correctos = 0
 
     for indice, video in enumerate(pendientes, start=1):
         # Título vacío → usar el ID; si no, todos los vídeos sin título
         # chocan en el mismo ".mp4" y --no-overwrites los da por bajados.
-        titulo = limpiar_nombre(video.get("title") or "") or str(video.get("id", "sin_titulo"))
+        titulo = limpiar_nombre(video.get("title") or "") or str(video.get("id", tr("sin_titulo", "untitled")))
         nombre = f"{titulo}.%(ext)s"
 
         salida = os.path.join(output_folder, nombre)
@@ -135,7 +140,7 @@ def procesar_archivo(archivo):
                 video["url"]
             ], capture_output=True, text=True)
         except Exception as e:
-            log(f"  ✗ Error al ejecutar yt-dlp: {e}")
+            log(tr(f"  ✗ Error al ejecutar yt-dlp: {e}", f"  ✗ Error running yt-dlp: {e}"))
             notificar_error(titulo, f"yt-dlp: {e}", fuente=FUENTE)
             continue
 
@@ -145,9 +150,9 @@ def procesar_archivo(archivo):
             video.pop("download_error", None)
             guardar_json(archivo, datos)
             correctos += 1
-            log("  ✓ Descargado correctamente")
+            log(tr("  ✓ Descargado correctamente", "  ✓ Downloaded successfully"))
         else:
-            error_texto = resultado.stderr.strip() or resultado.stdout.strip() or "yt-dlp: fallo desconocido"
+            error_texto = resultado.stderr.strip() or resultado.stdout.strip() or tr("yt-dlp: fallo desconocido", "yt-dlp: unknown failure")
             lineas_error = [l for l in error_texto.splitlines() if l.startswith("ERROR")]
             error_tail = "\n".join(lineas_error[-2:] or error_texto.splitlines()[-5:])
             intentos = video.get("download_attempts", 0) + 1
@@ -158,14 +163,18 @@ def procesar_archivo(archivo):
             if permanente or intentos >= MAX_INTENTOS_DESCARGA:
                 # Desactivar el vídeo para que no atasque las siguientes
                 # ejecuciones. Para reactivarlo: borrar "download_skipped".
-                motivo = "error permanente" if permanente else f"{intentos} intentos fallidos"
+                motivo = tr("error permanente", "permanent error") if permanente else tr(
+                    f"{intentos} intentos fallidos", f"{intentos} failed attempts")
                 video["download_skipped"] = True
                 video["download_skipped_at"] = datetime.now().isoformat(timespec="seconds")
-                log(f"  ⊘ Desactivado ({motivo}): {error_tail}")
-                notificar_error(titulo, f"Vídeo desactivado ({motivo}), no se volverá a intentar:\n{error_tail}",
-                                fuente=FUENTE)
+                log(tr(f"  ⊘ Desactivado ({motivo}): {error_tail}",
+                       f"  ⊘ Disabled ({motivo}): {error_tail}"))
+                notificar_error(titulo, tr(
+                    f"Vídeo desactivado ({motivo}), no se volverá a intentar:\n{error_tail}",
+                    f"Video disabled ({motivo}), it will not be retried:\n{error_tail}"), fuente=FUENTE)
             else:
-                log(f"  ✗ Error al descargar (intento {intentos}/{MAX_INTENTOS_DESCARGA}): {error_tail}")
+                log(tr(f"  ✗ Error al descargar (intento {intentos}/{MAX_INTENTOS_DESCARGA}): {error_tail}",
+                       f"  ✗ Download error (attempt {intentos}/{MAX_INTENTOS_DESCARGA}): {error_tail}"))
                 notificar_error(titulo, error_tail, fuente=FUENTE)
             guardar_json(archivo, datos)
 
@@ -183,12 +192,15 @@ def main():
     json_files = sorted(glob.glob(os.path.join(DATA_FOLDER, "*.json")))
 
     if not json_files:
-        log("No se encontró ningún archivo JSON en Data/. Nada que descargar.")
-        notificar_error_general("No se encontró ningún archivo JSON en Data/. Nada que descargar.", fuente=FUENTE)
+        msg = tr("No se encontró ningún archivo JSON en Data/. Nada que descargar.",
+                 "No JSON files found in Data/. Nothing to download.")
+        log(msg)
+        notificar_error_general(msg, fuente=FUENTE)
         enviar_todos_los_errores()
         return
 
-    log(f"{len(json_files)} archivo(s) JSON encontrados en {DATA_FOLDER}/")
+    log(tr(f"{len(json_files)} archivo(s) JSON encontrados en {DATA_FOLDER}/",
+           f"{len(json_files)} JSON file(s) found in {DATA_FOLDER}/"))
 
     total_correctos = 0
     total_restantes = 0
@@ -199,9 +211,9 @@ def main():
         total_restantes += restantes
 
     log("=" * 55)
-    log("DESCARGA FINALIZADA")
-    log(f"Vídeos descargados : {total_correctos}")
-    log(f"Vídeos pendientes  : {total_restantes}")
+    log(tr("DESCARGA FINALIZADA", "DOWNLOAD FINISHED"))
+    log(tr(f"Vídeos descargados : {total_correctos}", f"Videos downloaded  : {total_correctos}"))
+    log(tr(f"Vídeos pendientes  : {total_restantes}", f"Videos pending     : {total_restantes}"))
     log("=" * 55)
 
     enviar_todos_los_errores()
@@ -211,7 +223,7 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as e:
-        log(f"✗ Error inesperado: {e}")
+        log(tr(f"✗ Error inesperado: {e}", f"✗ Unexpected error: {e}"))
         notificar_error_critico(str(e), fuente=FUENTE)
         enviar_todos_los_errores()
         sys.exit(1)

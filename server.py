@@ -20,6 +20,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from i18n import idioma_desde_accept_language, tr
+
 try:
     from config_runtime import cargar_config
     _puerto_cfg = int(cargar_config().get("web", {}).get("puerto", 8080))
@@ -33,6 +35,7 @@ DATA_DIR      = BASE_DIR / "Data"
 WEB_FILE      = BASE_DIR / "tiktok-curator.html"
 MANIFEST_FILE = BASE_DIR / "manifest.json"
 SW_FILE       = BASE_DIR / "sw.js"
+UI_I18N_FILE  = BASE_DIR / "ui_i18n.js"
 ICONS_DIR     = BASE_DIR / "icons"
 
 DATA_DIR.mkdir(exist_ok=True)
@@ -42,6 +45,7 @@ DATA_DIR.mkdir(exist_ok=True)
 STATIC_FILES = {
     "/manifest.json": (MANIFEST_FILE, "application/manifest+json"),
     "/sw.js":         (SW_FILE, "application/javascript"),
+    "/ui_i18n.js":    (UI_I18N_FILE, "application/javascript"),
 }
 
 
@@ -75,6 +79,11 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _m(self, es: str, en: str) -> str:
+        """Mensaje de error en el idioma del navegador (Accept-Language)."""
+        idioma = idioma_desde_accept_language(self.headers.get("Accept-Language"))
+        return en if idioma == "en" else es
+
     def send_error_json(self, code: int, msg: str):
         self.send_json(code, {"error": msg})
 
@@ -92,7 +101,7 @@ class Handler(BaseHTTPRequestHandler):
         # ── Servir la web ──────────────────────────────────────────────────
         if path in ("/", "/index.html", "/tiktok-curator.html"):
             if not WEB_FILE.exists():
-                self.send_error_json(404, f"No se encontró {WEB_FILE.name}")
+                self.send_error_json(404, self._m(f"No se encontró {WEB_FILE.name}", f"File not found: {WEB_FILE.name}"))
                 return
             body = WEB_FILE.read_bytes()
             self.send_response(200)
@@ -106,7 +115,7 @@ class Handler(BaseHTTPRequestHandler):
         if path in STATIC_FILES:
             fpath, content_type = STATIC_FILES[path]
             if not fpath.exists():
-                self.send_error_json(404, f"No se encontró {fpath.name}")
+                self.send_error_json(404, self._m(f"No se encontró {fpath.name}", f"File not found: {fpath.name}"))
                 return
             body = fpath.read_bytes()
             self.send_response(200)
@@ -124,11 +133,11 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/icons/"):
             name = Path(unquote(path)).name
             if not name.endswith(".png") or ".." in name or "/" in name:
-                self.send_error_json(400, "Nombre de icono no válido")
+                self.send_error_json(400, self._m("Nombre de icono no válido", "Invalid icon name"))
                 return
             fpath = ICONS_DIR / name
             if not fpath.exists():
-                self.send_error_json(404, f"Icono no encontrado: {name}")
+                self.send_error_json(404, self._m(f"Icono no encontrado: {name}", f"Icon not found: {name}"))
                 return
             body = fpath.read_bytes()
             self.send_response(200)
@@ -157,10 +166,10 @@ class Handler(BaseHTTPRequestHandler):
             filename = path[len("/api/files/"):]
             fpath    = safe_path(filename)
             if fpath is None:
-                self.send_error_json(400, "Nombre de archivo no válido")
+                self.send_error_json(400, self._m("Nombre de archivo no válido", "Invalid file name"))
                 return
             if not fpath.exists():
-                self.send_error_json(404, f"Archivo no encontrado: {filename}")
+                self.send_error_json(404, self._m(f"Archivo no encontrado: {filename}", f"File not found: {filename}"))
                 return
             body = fpath.read_bytes()
             self.send_response(200)
@@ -171,7 +180,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
-        self.send_error_json(404, f"Ruta no encontrada: {path}")
+        self.send_error_json(404, self._m(f"Ruta no encontrada: {path}", f"Route not found: {path}"))
 
     def do_PUT(self):
         parsed = urlparse(self.path)
@@ -182,7 +191,7 @@ class Handler(BaseHTTPRequestHandler):
             filename = path[len("/api/files/"):]
             fpath    = safe_path(filename)
             if fpath is None:
-                self.send_error_json(400, "Nombre de archivo no válido")
+                self.send_error_json(400, self._m("Nombre de archivo no válido", "Invalid file name"))
                 return
 
             length  = int(self.headers.get("Content-Length", 0))
@@ -192,7 +201,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 json.loads(body)
             except json.JSONDecodeError as e:
-                self.send_error_json(400, f"JSON inválido: {e}")
+                self.send_error_json(400, self._m(f"JSON inválido: {e}", f"Invalid JSON: {e}"))
                 return
 
             # Backup automático antes de sobreescribir
@@ -203,11 +212,11 @@ class Handler(BaseHTTPRequestHandler):
                 shutil.copy2(fpath, backup)
 
             fpath.write_bytes(body)
-            print(f"  💾 Guardado: {fpath.name}  ({len(body):,} bytes)")
+            print(tr(f"  💾 Guardado: {fpath.name}  ({len(body):,} bytes)", f"  💾 Saved: {fpath.name}  ({len(body):,} bytes)"))
             self.send_json(200, {"ok": True, "file": filename, "bytes": len(body)})
             return
 
-        self.send_error_json(404, "Ruta no encontrada")
+        self.send_error_json(404, self._m("Ruta no encontrada", "Route not found"))
 
     def do_POST(self):
         parsed = urlparse(self.path)
@@ -220,32 +229,32 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 req = json.loads(body)
             except Exception:
-                self.send_error_json(400, "Body JSON inválido")
+                self.send_error_json(400, self._m("Body JSON inválido", "Invalid JSON body"))
                 return
 
             filename = req.get("name", "").strip()
             if not filename:
-                self.send_error_json(400, "Falta el campo 'name'")
+                self.send_error_json(400, self._m("Falta el campo 'name'", "Missing 'name' field"))
                 return
             if not filename.endswith(".json"):
                 filename += ".json"
 
             fpath = safe_path(filename)
             if fpath is None:
-                self.send_error_json(400, "Nombre de archivo no válido")
+                self.send_error_json(400, self._m("Nombre de archivo no válido", "Invalid file name"))
                 return
             if fpath.exists():
-                self.send_error_json(409, f"Ya existe: {filename}")
+                self.send_error_json(409, self._m(f"Ya existe: {filename}", f"Already exists: {filename}"))
                 return
 
             # Archivo vacío con estructura base
             initial = {"videos": []}
             fpath.write_text(json.dumps(initial, indent=2), encoding="utf-8")
-            print(f"  ✨ Creado: {fpath.name}")
+            print(tr(f"  ✨ Creado: {fpath.name}", f"  ✨ Created: {fpath.name}"))
             self.send_json(201, {"ok": True, "file": filename})
             return
 
-        self.send_error_json(404, "Ruta no encontrada")
+        self.send_error_json(404, self._m("Ruta no encontrada", "Route not found"))
 
     def do_DELETE(self):
         parsed = urlparse(self.path)
@@ -255,25 +264,25 @@ class Handler(BaseHTTPRequestHandler):
             filename = path[len("/api/files/"):]
             fpath    = safe_path(filename)
             if fpath is None or not fpath.exists():
-                self.send_error_json(404, "Archivo no encontrado")
+                self.send_error_json(404, self._m("Archivo no encontrado", "File not found"))
                 return
             # Mover a backups en vez de borrar definitivamente
             ts     = datetime.now().strftime("%Y%m%d_%H%M%S")
             backup = DATA_DIR / "backups" / f"{fpath.stem}_deleted_{ts}.json"
             backup.parent.mkdir(exist_ok=True)
             shutil.move(str(fpath), backup)
-            print(f"  🗑  Eliminado (backup en backups/): {fpath.name}")
+            print(tr(f"  🗑  Eliminado (backup en backups/): {fpath.name}", f"  🗑  Deleted (backup in backups/): {fpath.name}"))
             self.send_json(200, {"ok": True})
             return
 
-        self.send_error_json(404, "Ruta no encontrada")
+        self.send_error_json(404, self._m("Ruta no encontrada", "Route not found"))
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Servidor local TikCurator")
+    parser = argparse.ArgumentParser(description=tr("Servidor local TikCurator", "TikCurator local server"))
     parser.add_argument("--port", "-p", type=int, default=DEFAULT_PORT)
     parser.add_argument("--host", default="0.0.0.0",
-                        help="0.0.0.0 = accesible desde la red local")
+                        help=tr("0.0.0.0 = accesible desde la red local", "0.0.0.0 = reachable from the local network"))
     args = parser.parse_args()
 
     # ThreadingHTTPServer: cada conexión se atiende en su propio hilo, así
@@ -283,21 +292,21 @@ def main():
     server = ThreadingHTTPServer((args.host, args.port), Handler)
 
     print("\n" + "═" * 52)
-    print("  TikCurator — Servidor local")
+    print(tr("  TikCurator — Servidor local", "  TikCurator — Local server"))
     print("═" * 52)
-    print(f"  Archivos JSON:  {DATA_DIR.resolve()}")
-    print(f"  Web:            {WEB_FILE.resolve()}")
+    print(tr(f"  Archivos JSON:  {DATA_DIR.resolve()}", f"  JSON files:     {DATA_DIR.resolve()}"))
+    print(tr(f"  Web:            {WEB_FILE.resolve()}", f"  Web:            {WEB_FILE.resolve()}"))
     print()
-    print(f"  Acceso local:   http://localhost:{args.port}")
-    print(f"  Acceso red:     http://<IP-de-este-equipo>:{args.port}")
+    print(tr(f"  Acceso local:   http://localhost:{args.port}", f"  Local access:   http://localhost:{args.port}"))
+    print(tr(f"  Acceso red:     http://<IP-de-este-equipo>:{args.port}", f"  Network access: http://<this-machine-IP>:{args.port}"))
     print()
-    print("  Ctrl+C para detener")
+    print(tr("  Ctrl+C para detener", "  Ctrl+C to stop"))
     print("═" * 52 + "\n")
 
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\n  Servidor detenido.")
+        print(tr("\n  Servidor detenido.", "\n  Server stopped."))
 
 
 if __name__ == "__main__":

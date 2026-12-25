@@ -3,127 +3,192 @@
     {
       "patron": "No se encontró archivo MP4",
       "mensaje": "📥 El video no se ha descargado correctamente. El archivo MP4 no existe en la carpeta.",
-      "solucion": "Ejecuta Downloader.py para descargar el video."
+      "solucion": "Ejecuta Downloader.py para descargar el video.",
+      "patron_en": "No MP4 file found",
+      "mensaje_en": "📥 The video was not downloaded correctly. The MP4 file is missing from the folder.",
+      "solucion_en": "Run Downloader.py to download the video."
     },
     {
       "patron": "Archivo MP4 no encontrado",
       "mensaje": "📥 El video no se ha descargado correctamente. El archivo MP4 no existe en la carpeta.",
-      "solucion": "Ejecuta Downloader.py para descargar el video."
+      "solucion": "Ejecuta Downloader.py para descargar el video.",
+      "patron_en": "MP4 file not found",
+      "mensaje_en": "📥 The video was not downloaded correctly. The MP4 file is missing from the folder.",
+      "solucion_en": "Run Downloader.py to download the video."
     },
     {
       "patron": "Timeout",
       "mensaje": "⏰ YouTube está tardando demasiado en responder. Puede ser un problema de conexión o que el video es muy pesado.",
-      "solucion": "Reintenta la subida. Si persiste, verifica tu conexión a internet."
+      "solucion": "Reintenta la subida. Si persiste, verifica tu conexión a internet.",
+      "mensaje_en": "⏰ YouTube is taking too long to respond. It may be a connection issue or the video may be too large.",
+      "solucion_en": "Retry the upload. If it persists, check your internet connection."
     },
     {
       "patron": "No se pudo obtener la URL",
       "mensaje": "🔗 YouTube no generó el enlace del video. La subida puede haber fallado en el último paso.",
-      "solucion": "Verifica manualmente en YouTube Studio si el video se subió."
+      "solucion": "Verifica manualmente en YouTube Studio si el video se subió.",
+      "patron_en": "Could not get the URL",
+      "mensaje_en": "🔗 YouTube did not generate the video link. The upload may have failed at the last step.",
+      "solucion_en": "Check YouTube Studio manually to see if the video was uploaded."
     },
     {
       "patron": "no está descargado",
       "mensaje": "📥 El video no está disponible en la carpeta de descargas.",
-      "solucion": "Ejecuta Downloader.py para descargar los videos pendientes."
+      "solucion": "Ejecuta Downloader.py para descargar los videos pendientes.",
+      "patron_en": "is not downloaded",
+      "mensaje_en": "📥 The video is not available in the downloads folder.",
+      "solucion_en": "Run Downloader.py to download pending videos."
     },
     {
       "patron": "ya está subido",
       "mensaje": "✅ Este video ya fue subido a YouTube anteriormente.",
-      "solucion": "No requiere acción. El video ya está en YouTube."
+      "solucion": "No requiere acción. El video ya está en YouTube.",
+      "patron_en": "is already uploaded",
+      "mensaje_en": "✅ This video was already uploaded to YouTube.",
+      "solucion_en": "No action needed. The video is already on YouTube."
     },
     {
       "patron": "status no es 'approved'",
       "mensaje": "⏳ El video está pendiente de aprobación en el sistema.",
-      "solucion": "Revisa el archivo JSON y cambia el status a 'approved' cuando esté listo."
+      "solucion": "Revisa el archivo JSON y cambia el status a 'approved' cuando esté listo.",
+      "patron_en": "status is not 'approved'",
+      "mensaje_en": "⏳ The video is waiting for approval in the system.",
+      "solucion_en": "Review the JSON file and change the status to 'approved' when ready."
     },
     {
       "patron": "ventana llena",
       "mensaje": "📅 El calendario de subidas está completo. Has alcanzado el límite de 2 semanas de programación.",
-      "solucion": "Espera a que pasen algunos días o amplía la ventana en la configuración."
+      "solucion": "Espera a que pasen algunos días o amplía la ventana en la configuración.",
+      "patron_en": "window is full",
+      "mensaje_en": "📅 The upload schedule is full. You have reached the scheduling limit.",
+      "solucion_en": "Wait a few days or increase the window in the configuration."
     },
     {
       "patron": "Sesión caducada",
       "mensaje": "🔐 La sesión de YouTube ha expirado. Necesitas volver a iniciar sesión.",
-      "solucion": "Ejecuta: python subir_youtube.py --login"
+      "solucion": "Ejecuta: python subir_youtube.py --login",
+      "patron_en": "Session expired",
+      "mensaje_en": "🔐 The YouTube session has expired. You need to sign in again.",
+      "solucion_en": "Run: python subir_youtube.py --login"
     },
     {
       "patron": "Chrome no encontrado",
       "mensaje": "🌐 No se encontró Chrome/Chromium instalado en el sistema.",
-      "solucion": "Instala Google Chrome o Chromium y vuelve a intentarlo."
+      "solucion": "Instala Google Chrome o Chromium y vuelve a intentarlo.",
+      "patron_en": "Chrome not found",
+      "mensaje_en": "🌐 Chrome/Chromium was not found on the system.",
+      "solucion_en": "Install Google Chrome or Chromium and try again."
     },
     {
       "patron": "playwright",
       "mensaje": "🎭 Error con Playwright. La automatización del navegador falló.",
-      "solucion": "Verifica que Playwright está instalado: playwright install chromium"
+      "solucion": "Verifica que Playwright está instalado: playwright install chromium",
+      "mensaje_en": "🎭 Playwright error. Browser automation failed.",
+      "solucion_en": "Check that Playwright is installed: playwright install chromium"
     },
     {
       "patron": "Connection refused",
       "mensaje": "🔌 No se pudo conectar con el navegador. Asegúrate de que Chrome está cerrado.",
-      "solucion": "Cierra todas las ventanas de Chrome y vuelve a intentarlo."
+      "solucion": "Cierra todas las ventanas de Chrome y vuelve a intentarlo.",
+      "mensaje_en": "🔌 Could not connect to the browser. Make sure Chrome is closed.",
+      "solucion_en": "Close all Chrome windows and try again."
     },
     {
       "patron": "Sin cookies",
       "mensaje": "🔑 El scraper no tiene cookies guardadas de TikTok, no puede autenticarse.",
-      "solucion": "Ejecuta: python Scraper.py --login"
+      "solucion": "Ejecuta: python Scraper.py --login",
+      "patron_en": "No cookies",
+      "mensaje_en": "🔑 The scraper has no saved TikTok cookies and cannot authenticate.",
+      "solucion_en": "Run: python Scraper.py --login"
     },
     {
       "patron": "sin sesión activa",
       "mensaje": "🔐 Las cookies de TikTok existen pero la sesión no está activa (puede haber caducado).",
-      "solucion": "Ejecuta: python Scraper.py --login"
+      "solucion": "Ejecuta: python Scraper.py --login",
+      "patron_en": "no active session",
+      "mensaje_en": "🔐 TikTok cookies exist but the session is not active (it may have expired).",
+      "solucion_en": "Run: python Scraper.py --login"
     },
     {
       "patron": "No se pudo cargar la búsqueda",
       "mensaje": "🌐 TikTok no respondió al cargar la búsqueda (timeout o bloqueo temporal).",
-      "solucion": "Se reintentará en la próxima ronda. Si persiste, revisa la sesión: python Scraper.py --check-login"
+      "solucion": "Se reintentará en la próxima ronda. Si persiste, revisa la sesión: python Scraper.py --check-login",
+      "patron_en": "Could not load the search",
+      "mensaje_en": "🌐 TikTok did not respond when loading the search (timeout or temporary block).",
+      "solucion_en": "It will be retried on the next run. If it persists, check the session: python Scraper.py --check-login"
     },
     {
       "patron": "Sin resultados",
       "mensaje": "🔍 El scraper no encontró ningún vídeo para esta búsqueda.",
-      "solucion": "Si ocurre repetidamente con la misma keyword, revisa la sesión: python Scraper.py --login"
+      "solucion": "Si ocurre repetidamente con la misma keyword, revisa la sesión: python Scraper.py --login",
+      "patron_en": "No results",
+      "mensaje_en": "🔍 The scraper found no videos for this search.",
+      "solucion_en": "If it happens repeatedly with the same keyword, check the session: python Scraper.py --login"
     },
     {
       "patron": "No se encontró ningún archivo JSON en Data",
       "mensaje": "📂 El downloader no encontró ningún archivo JSON en Data/, no hay vídeos candidatos.",
-      "solucion": "Ejecuta primero el Scraper para generar vídeos, o revisa que Data/ no se haya movido."
+      "solucion": "Ejecuta primero el Scraper para generar vídeos, o revisa que Data/ no se haya movido.",
+      "patron_en": "No JSON files found in Data",
+      "mensaje_en": "📂 The downloader found no JSON files in Data/, so there are no candidate videos.",
+      "solucion_en": "Run the Scraper first to generate videos, or check that Data/ has not been moved."
     },
     {
       "patron": "private",
       "mensaje": "🔒 El vídeo es privado y no se puede descargar de TikTok.",
-      "solucion": "Márcalo como rechazado en la web de curación; no se podrá recuperar."
+      "solucion": "Márcalo como rechazado en la web de curación; no se podrá recuperar.",
+      "mensaje_en": "🔒 The video is private and cannot be downloaded from TikTok.",
+      "solucion_en": "Mark it as rejected in the curator web app; it cannot be recovered."
     },
     {
       "patron": "unavailable",
       "mensaje": "🚫 El vídeo ya no está disponible en TikTok (borrado o restringido).",
-      "solucion": "Márcalo como rechazado en la web de curación."
+      "solucion": "Márcalo como rechazado en la web de curación.",
+      "mensaje_en": "🚫 The video is no longer available on TikTok (deleted or restricted).",
+      "solucion_en": "Mark it as rejected in the curator web app."
     },
     {
       "patron": "not available",
       "mensaje": "🚫 El vídeo ya no está disponible en TikTok (borrado o restringido).",
-      "solucion": "Márcalo como rechazado en la web de curación."
+      "solucion": "Márcalo como rechazado en la web de curación.",
+      "mensaje_en": "🚫 The video is no longer available on TikTok (deleted or restricted).",
+      "solucion_en": "Mark it as rejected in the curator web app."
     },
     {
       "patron": "Unable to download webpage",
       "mensaje": "🌐 yt-dlp no pudo contactar con TikTok para descargar el vídeo.",
-      "solucion": "Puede ser un bloqueo temporal o un problema de red. Se reintentará en la próxima ronda."
+      "solucion": "Puede ser un bloqueo temporal o un problema de red. Se reintentará en la próxima ronda.",
+      "mensaje_en": "🌐 yt-dlp could not reach TikTok to download the video.",
+      "solucion_en": "It may be a temporary block or a network issue. It will be retried on the next run."
     },
     {
       "patron": "yt-dlp",
       "mensaje": "⬇️ yt-dlp no pudo descargar el vídeo.",
-      "solucion": "Revisa manualmente la URL del vídeo en TikTok."
+      "solucion": "Revisa manualmente la URL del vídeo en TikTok.",
+      "mensaje_en": "⬇️ yt-dlp could not download the video.",
+      "solucion_en": "Check the video URL manually on TikTok."
     },
     {
       "patron": "cookies",
       "mensaje": "🍪 Problema con las cookies de autenticación.",
-      "solucion": "Ejecuta: python subir_youtube.py --login"
+      "solucion": "Ejecuta: python subir_youtube.py --login",
+      "mensaje_en": "🍪 Authentication cookies problem.",
+      "solucion_en": "Run: python subir_youtube.py --login"
     },
     {
       "patron": "JSON",
       "mensaje": "📄 Error al leer el archivo JSON. Puede estar corrupto o tener formato incorrecto.",
-      "solucion": "Verifica que el JSON tiene el formato correcto."
+      "solucion": "Verifica que el JSON tiene el formato correcto.",
+      "mensaje_en": "📄 Error reading the JSON file. It may be corrupt or badly formatted.",
+      "solucion_en": "Check that the JSON file has the correct format."
     },
     {
       "patron": "defecto",
       "mensaje": "⚠️ Error desconocido: {error}",
-      "solucion": "Revisa los logs del proceso correspondiente (journalctl -u tiktok-scraper/downloader/uploader.service) para más detalles."
+      "solucion": "Revisa los logs del proceso correspondiente (journalctl -u tiktok-scraper/downloader/uploader.service) para más detalles.",
+      "patron_en": "default",
+      "mensaje_en": "⚠️ Unknown error: {error}",
+      "solucion_en": "Check the logs of the corresponding process (journalctl -u tiktok-scraper/downloader/uploader.service) for more details."
     }
   ]
 }

@@ -37,11 +37,42 @@ import time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
+from i18n import idioma_actual, tr
+
+_DOC_EN = """
+TikTok Scraper — keyword search
+Session: cookies exported from your real Chrome (no bot detection)
+
+────────────────────────────────────────────────────────────
+FIRST TIME — choose ONE of these two login methods:
+
+  Method A (recommended — Chrome Debug):
+    python Scraper.py --login
+    → Opens YOUR real Chrome with a debugging port.
+      Sign in to TikTok normally, then press ENTER.
+
+  Method B (alternative — export cookies manually):
+    1. Install the "Cookie-Editor" extension in Chrome/Firefox
+    2. Go to tiktok.com (logged in) and export the cookies as JSON
+    3. Save the file as  tiktok_cookies.json  next to the script
+
+NORMAL SEARCH (after logging in):
+    python Scraper.py "viral dance"
+    python Scraper.py "gaming" --limit 50
+    python Scraper.py "recipes" --output recipes.json
+    python Scraper.py --check-login
+────────────────────────────────────────────────────────────
+"""
+
+
+def _ayuda() -> str:
+    return __doc__ if idioma_actual() == "es" else _DOC_EN
+
 # ── Dependencias ───────────────────────────────────────────────────────────────
 try:
     from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
 except ImportError:
-    print("ERROR: Playwright no está instalado.")
+    print(tr("ERROR: Playwright no está instalado.", "ERROR: Playwright is not installed."))
     print("  pip install playwright")
     print("  playwright install chromium")
     sys.exit(1)
@@ -62,7 +93,8 @@ try:
         enviar_todos_los_errores,
     )
 except ImportError:
-    print("⚠️ telegram_notifier.py no encontrado. No se enviarán notificaciones de error.")
+    print(tr("⚠️ telegram_notifier.py no encontrado. No se enviarán notificaciones de error.",
+             "⚠️ telegram_notifier.py not found. Error notifications will not be sent."))
     def limpiar_errores(): pass
     def notificar_error_general(*a, **k): pass
     def notificar_error_critico(*a, **k): pass
@@ -137,20 +169,20 @@ def find_chrome() -> str | None:
     for c in candidates:
         path = Path(c)
         if path.exists():
-            log.info(f"Chrome encontrado: {path}")
+            log.info(tr(f"Chrome encontrado: {path}", f"Chrome found: {path}"))
             return str(path)
 
     # Intentar con which/where
     for name in ("google-chrome", "google-chrome-stable", "chromium-browser", "chromium"):
         found = shutil.which(name)
         if found:
-            log.info(f"Chrome encontrado en PATH: {found}")
+            log.info(tr(f"Chrome encontrado en PATH: {found}", f"Chrome found in PATH: {found}"))
             return found
 
     # Último recurso: el Chromium que instala Playwright
     ruta = ruta_chromium_playwright()
     if ruta:
-        log.info(f"Chrome encontrado (Playwright): {ruta}")
+        log.info(tr(f"Chrome encontrado (Playwright): {ruta}", f"Chrome found (Playwright): {ruta}"))
         return ruta
 
     return None
@@ -172,7 +204,8 @@ def save_cookies(context) -> int:
         os.chmod(COOKIES_FILE, 0o600)
     except OSError:
         pass
-    log.info(f"✓ {len(tiktok_cookies)} cookies guardadas → {COOKIES_FILE.name}")
+    log.info(tr(f"✓ {len(tiktok_cookies)} cookies guardadas → {COOKIES_FILE.name}",
+               f"✓ {len(tiktok_cookies)} cookies saved → {COOKIES_FILE.name}"))
     return len(tiktok_cookies)
 
 
@@ -187,10 +220,11 @@ def load_cookies(context) -> bool:
         context.add_cookies(cookies)
         names = {c.get("name", "") for c in cookies}
         has_session = bool(names & SESSION_COOKIE_NAMES)
-        log.info(f"Cookies cargadas: {len(cookies)}  |  sesión: {'✓' if has_session else '✗'}")
+        log.info(tr(f"Cookies cargadas: {len(cookies)}  |  sesión: {'✓' if has_session else '✗'}",
+                   f"Cookies loaded: {len(cookies)}  |  session: {'✓' if has_session else '✗'}"))
         return has_session
     except Exception as e:
-        log.warning(f"No se pudieron cargar cookies: {e}")
+        log.warning(tr(f"No se pudieron cargar cookies: {e}", f"Could not load cookies: {e}"))
         return False
 
 
@@ -213,7 +247,7 @@ def cookies_info() -> dict:
             "total": len(cookies),
             "session_cookies": sorted(session_cookies),
             "expires": (datetime.fromtimestamp(min_expires).strftime("%Y-%m-%d %H:%M")
-                        if min_expires else "desconocida"),
+                        if min_expires else tr("desconocida", "unknown")),
             "has_session": bool(session_cookies),
         }
     except Exception as e:
@@ -246,10 +280,13 @@ def do_login():
     chrome_path = find_chrome()
 
     if not chrome_path:
-        print("\n  ✗ No se encontró Chrome/Chromium instalado.")
-        print("  Instala Google Chrome o Chromium, o ejecuta:")
+        print(tr("\n  ✗ No se encontró Chrome/Chromium instalado.",
+                 "\n  ✗ Chrome/Chromium is not installed."))
+        print(tr("  Instala Google Chrome o Chromium, o ejecuta:",
+                 "  Install Google Chrome or Chromium, or run:"))
         print("    python -m playwright install chromium")
-        print("  Después vuelve a ejecutar: python Scraper.py --login\n")
+        print(tr("  Después vuelve a ejecutar: python Scraper.py --login\n",
+                 "  Then run again: python Scraper.py --login\n"))
         return
 
     # Directorio temporal de perfil para no mezclar con tu perfil real
@@ -259,23 +296,32 @@ def do_login():
 
     with preparar_entorno_login() as entorno:
         print("\n" + "═" * 62)
-        print("  MODO LOGIN — Chrome Real")
+        print(tr("  MODO LOGIN — Chrome Real", "  LOGIN MODE — Real Chrome"))
         print("═" * 62)
-        print(f"  Chrome:   {chrome_path}")
-        print(f"  Perfil:   {tmp_profile}")
+        print(tr(f"  Chrome:   {chrome_path}", f"  Chrome:   {chrome_path}"))
+        print(tr(f"  Perfil:   {tmp_profile}", f"  Profile:  {tmp_profile}"))
         print()
         if entorno["usar_web"]:
-            print("  Este equipo no tiene una pantalla visible para el navegador.")
-            print("  Se habilitará una página web local con la pantalla del")
-            print("  navegador para que inicies sesión desde tu móvil u otro")
-            print("  ordenador de la misma red (o mediante un túnel SSH).")
-            print("  La dirección aparecerá en unos segundos.")
+            print(tr("  Este equipo no tiene una pantalla visible para el navegador.",
+                     "  This machine has no visible display for the browser."))
+            print(tr("  Se habilitará una página web local con la pantalla del",
+                     "  A local web page showing the browser screen will be enabled"))
+            print(tr("  navegador para que inicies sesión desde tu móvil u otro",
+                     "  so you can sign in from your phone or another computer"))
+            print(tr("  ordenador de la misma red (o mediante un túnel SSH).",
+                     "  on the same network (or through an SSH tunnel)."))
+            print(tr("  La dirección aparecerá en unos segundos.",
+                     "  The address will appear in a few seconds."))
         else:
-            print("  1. Se abrirá tu Chrome real.")
-            print("  2. Inicia sesión en TikTok con normalidad.")
-            print("     (email, Google, QR — lo que prefieras)")
-            print("  3. Cuando estés en la página principal (con tu")
-            print("     avatar visible), vuelve aquí y pulsa ENTER.")
+            print(tr("  1. Se abrirá tu Chrome real.", "  1. Your real Chrome will open."))
+            print(tr("  2. Inicia sesión en TikTok con normalidad.",
+                     "  2. Sign in to TikTok normally."))
+            print(tr("     (email, Google, QR — lo que prefieras)",
+                     "     (email, Google, QR — whatever you prefer)"))
+            print(tr("  3. Cuando estés en la página principal (con tu",
+                     "  3. When you are on the home page (with your"))
+            print(tr("     avatar visible), vuelve aquí y pulsa ENTER.",
+                     "     avatar visible), come back here and press ENTER."))
         print("═" * 62 + "\n", flush=True)
 
         chrome_args = [
@@ -291,7 +337,7 @@ def do_login():
         if Path("/.dockerenv").exists() or os.environ.get("CHROME_NO_SANDBOX") == "1":
             chrome_args.extend(["--no-sandbox", "--disable-dev-shm-usage"])
 
-        log.info("Lanzando Chrome real...")
+        log.info(tr("Lanzando Chrome real...", "Launching real Chrome..."))
         proc = subprocess.Popen(
             chrome_args,
             stdout=subprocess.DEVNULL,
@@ -300,25 +346,33 @@ def do_login():
 
         try:
             if not esperar_cdp(CDP_PORT, proc, timeout=30):
-                log.error("Chrome no levantó el puerto CDP.")
-                print("  Comprueba que Chrome/Chromium puede ejecutarse en este equipo.")
+                log.error(tr("Chrome no levantó el puerto CDP.",
+                             "Chrome did not open the CDP port."))
+                print(tr("  Comprueba que Chrome/Chromium puede ejecutarse en este equipo.",
+                         "  Check that Chrome/Chromium can run on this machine."))
                 return
-            log.info(f"Chrome CDP listo en puerto {CDP_PORT}")
+            log.info(tr(f"Chrome CDP listo en puerto {CDP_PORT}",
+                        f"Chrome CDP ready on port {CDP_PORT}"))
 
             if entorno["usar_web"]:
                 n = ejecutar_login_web(CDP_PORT, "TikTok", save_cookies)
             else:
                 try:
-                    input("  Pulsa ENTER cuando hayas iniciado sesión en TikTok... ")
+                    input(tr("  Pulsa ENTER cuando hayas iniciado sesión en TikTok... ",
+                             "  Press ENTER once you have signed in to TikTok... "))
                 except EOFError:
-                    print("\n  Entrada cerrada; no se puede esperar el login en modo con pantalla.")
+                    print(tr("\n  Entrada cerrada; no se puede esperar el login en modo con pantalla.",
+                             "\n  Input closed; cannot wait for login in headed mode."))
                     return
-                log.info("Conectando a Chrome para extraer cookies...")
+                log.info(tr("Conectando a Chrome para extraer cookies...",
+                            "Connecting to Chrome to extract cookies..."))
                 n = guardar_cookies_via_cdp(CDP_PORT, save_cookies)
 
             if n is None:
-                log.error("No se pudieron extraer las cookies de TikTok.")
-                print("  Si el error persiste, usa el Método B (Cookie-Editor).")
+                log.error(tr("No se pudieron extraer las cookies de TikTok.",
+                             "Could not extract TikTok cookies."))
+                print(tr("  Si el error persiste, usa el Método B (Cookie-Editor).",
+                         "  If the error persists, use Method B (Cookie-Editor)."))
                 return
         finally:
             try:
@@ -333,17 +387,19 @@ def do_login():
     info = cookies_info()
     print()
     if info.get("has_session"):
-        print("  ✓ Sesión guardada correctamente.")
-        print(f"    Cookies:  {n}")
-        print(f"    Expira:   {info.get('expires', '?')}")
-        print(f"    Archivo:  {COOKIES_FILE.resolve()}")
+        print(tr("  ✓ Sesión guardada correctamente.", "  ✓ Session saved successfully."))
+        print(tr(f"    Cookies:  {n}", f"    Cookies:  {n}"))
+        print(tr(f"    Expira:   {info.get('expires', '?')}", f"    Expires:  {info.get('expires', '?')}"))
+        print(tr(f"    Archivo:  {COOKIES_FILE.resolve()}", f"    File:     {COOKIES_FILE.resolve()}"))
     else:
-        print(f"  ⚠ Se guardaron {n} cookies pero no se detectó sesión.")
-        print("    ¿Completaste el login en TikTok?")
+        print(tr(f"  ⚠ Se guardaron {n} cookies pero no se detectó sesión.",
+                 f"  ⚠ {n} cookies were saved but no session was detected."))
+        print(tr("    ¿Completaste el login en TikTok?",
+                 "    Did you complete the TikTok login?"))
 
     print()
-    print("  Ahora puedes usar el scraper:")
-    print('  python Scraper.py "tu búsqueda"\n')
+    print(tr("  Ahora puedes usar el scraper:", "  You can now use the scraper:"))
+    print(tr('  python Scraper.py "tu búsqueda"\n', '  python Scraper.py "your search"\n'))
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -353,23 +409,27 @@ def do_login():
 def do_check_login():
     info = cookies_info()
     print("\n" + "═" * 50)
-    print("  ESTADO DE LA SESIÓN")
+    print(tr("  ESTADO DE LA SESIÓN", "  SESSION STATUS"))
     print("═" * 50)
     if not info.get("exists"):
-        print("  ✗ No hay cookies guardadas.")
-        print("  → Ejecuta: python Scraper.py --login")
+        print(tr("  ✗ No hay cookies guardadas.", "  ✗ No saved cookies."))
+        print(tr("  → Ejecuta: python Scraper.py --login",
+                 "  → Run: python Scraper.py --login"))
     elif "error" in info:
-        print(f"  ✗ Error: {info['error']}")
+        print(tr(f"  ✗ Error: {info['error']}", f"  ✗ Error: {info['error']}"))
     else:
-        print(f"  Archivo:   {COOKIES_FILE.resolve()}")
-        print(f"  Cookies:   {info['total']}")
+        print(tr(f"  Archivo:   {COOKIES_FILE.resolve()}", f"  File:      {COOKIES_FILE.resolve()}"))
+        print(tr(f"  Cookies:   {info['total']}", f"  Cookies:   {info['total']}"))
         s = info["has_session"]
-        print(f"  Sesión:    {'✓ Activa' if s else '✗ No detectada'}")
+        print(tr(f"  Sesión:    {'✓ Activa' if s else '✗ No detectada'}",
+                 f"  Session:   {'✓ Active' if s else '✗ Not detected'}"))
         if info.get("session_cookies"):
-            print(f"  Claves:    {', '.join(info['session_cookies'])}")
-        print(f"  Expira:    {info.get('expires', '?')}")
+            print(tr(f"  Claves:    {', '.join(info['session_cookies'])}",
+                     f"  Keys:      {', '.join(info['session_cookies'])}"))
+        print(tr(f"  Expira:    {info.get('expires', '?')}", f"  Expires:   {info.get('expires', '?')}"))
         if not s:
-            print("\n  → Vuelve a hacer login: python Scraper.py --login")
+            print(tr("\n  → Vuelve a hacer login: python Scraper.py --login",
+                     "\n  → Sign in again: python Scraper.py --login"))
     print("═" * 50 + "\n")
 
 
@@ -459,13 +519,19 @@ def setup_network_intercept(page) -> list:
 
             if video_items:
                 captured.extend(video_items)
-                msg = f"  ↳ Red [{url.split('?')[0].split('/')[-1]}]: +{len(video_items)} vídeos"
-                if skipped:
-                    msg += f"  ({skipped} no-vídeo descartados)"
+                if idioma_actual() == "es":
+                    msg = f"  ↳ Red [{url.split('?')[0].split('/')[-1]}]: +{len(video_items)} vídeos"
+                    if skipped:
+                        msg += f"  ({skipped} no-vídeo descartados)"
+                else:
+                    msg = f"  ↳ Net [{url.split('?')[0].split('/')[-1]}]: +{len(video_items)} videos"
+                    if skipped:
+                        msg += f"  ({skipped} non-video skipped)"
                 msg += f"  | buffer: {len(captured)}"
                 log.info(msg)
         except Exception as e:
-            log.debug(f"Error procesando respuesta de red: {e}")
+            log.debug(tr(f"Error procesando respuesta de red: {e}",
+                         f"Error processing network response: {e}"))
 
     page.on("response", on_response)
     return captured
@@ -477,7 +543,8 @@ def scrape_from_dom(page, limit: int) -> list[dict]:
                 'div[class*="search-item-container"]', 'article[data-e2e]']:
         count = page.locator(sel).count()
         if count > 0:
-            log.info(f"Selector DOM: {sel!r} ({count} tarjetas)")
+            log.info(tr(f"Selector DOM: {sel!r} ({count} tarjetas)",
+                        f"DOM selector: {sel!r} ({count} cards)"))
             for card in page.locator(sel).all():
                 if len(results) >= limit:
                     break
@@ -501,7 +568,8 @@ def scrape_from_dom(page, limit: int) -> list[dict]:
                         m2 = re.search(r"/@([\w.]+)", raw_a)
                         creator = f"@{m2.group(1)}" if m2 else ""
                     results.append({
-                        "id": vid_id, "url": full_url, "title": desc[:120] or "Sin título",
+                        "id": vid_id, "url": full_url,
+                        "title": desc[:120] or tr("Sin título", "Untitled"),
                         "description": desc, "views": 0, "likes": 0, "shares": 0, "saves": None,
                         "publish_date": "",
                         "creator_id": creator.lstrip("@"),
@@ -509,7 +577,7 @@ def scrape_from_dom(page, limit: int) -> list[dict]:
                         "seen": False,
                     })
                 except Exception as e:
-                    log.debug(f"DOM card error: {e}")
+                    log.debug(tr(f"DOM card error: {e}", f"DOM card error: {e}"))
             break
     return results
 
@@ -562,17 +630,23 @@ def _fmt(n):
 # ══════════════════════════════════════════════════════════════════════════════
 
 def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
-    log.info(f"Búsqueda: {keyword!r}  |  límite: {limit}")
+    log.info(tr(f"Búsqueda: {keyword!r}  |  límite: {limit}",
+                f"Search: {keyword!r}  |  limit: {limit}"))
 
     info = cookies_info()
     if not info.get("exists"):
-        log.warning("Sin cookies. Ejecuta primero: python Scraper.py --login")
-        notificar_error_critico("Sin cookies. Ejecuta primero: python Scraper.py --login", fuente=FUENTE)
+        msg = tr("Sin cookies. Ejecuta primero: python Scraper.py --login",
+                 "No cookies. First run: python Scraper.py --login")
+        log.warning(msg)
+        notificar_error_critico(msg, fuente=FUENTE)
     elif not info.get("has_session"):
-        log.warning("Cookies sin sesión activa. Considera: python Scraper.py --login")
-        notificar_error_general("Cookies sin sesión activa. Considera: python Scraper.py --login", f"Búsqueda: '{keyword}'", fuente=FUENTE)
+        msg = tr("Cookies sin sesión activa. Considera: python Scraper.py --login",
+                 "Cookies with no active session. Consider: python Scraper.py --login")
+        log.warning(msg)
+        notificar_error_general(msg, tr(f"Búsqueda: '{keyword}'", f"Search: '{keyword}'"), fuente=FUENTE)
     else:
-        log.info(f"Sesión detectada (expira: {info.get('expires','?')})")
+        log.info(tr(f"Sesión detectada (expira: {info.get('expires','?')})",
+                    f"Session detected (expires: {info.get('expires','?')})"))
 
     results, seen_ids = [], set()
     ua = random.choice(USER_AGENTS)
@@ -612,11 +686,12 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
         api_buffer = setup_network_intercept(page)
 
         # Cargar TikTok con las cookies ya inyectadas
-        log.info("Abriendo TikTok...")
+        log.info(tr("Abriendo TikTok...", "Opening TikTok..."))
         try:
             page.goto("https://www.tiktok.com", wait_until="domcontentloaded", timeout=30_000)
         except PWTimeout:
-            log.warning("Timeout homepage, continuando...")
+            log.warning(tr("Timeout homepage, continuando...",
+                           "Homepage timeout, continuing..."))
         time.sleep(random.uniform(2, 3.5))
 
         # Guardar cookies actualizadas (TikTok puede refrescar tokens)
@@ -637,15 +712,17 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
 
         # Navegar a la búsqueda
         search_url = f"https://www.tiktok.com/search?q={keyword.replace(' ','%20')}&type=video"
-        log.info(f"Buscando: {search_url}")
+        log.info(tr(f"Buscando: {search_url}", f"Searching: {search_url}"))
         try:
             page.goto(search_url, wait_until="networkidle", timeout=35_000)
         except PWTimeout:
             try:
                 page.wait_for_load_state("domcontentloaded", timeout=15_000)
             except PWTimeout:
-                log.error("No se pudo cargar la búsqueda")
-                notificar_error_general("No se pudo cargar la búsqueda", f"Búsqueda: '{keyword}'", fuente=FUENTE)
+                log.error(tr("No se pudo cargar la búsqueda", "Could not load the search"))
+                notificar_error_general(
+                    tr("No se pudo cargar la búsqueda", "Could not load the search"),
+                    tr(f"Búsqueda: '{keyword}'", f"Search: '{keyword}'"), fuente=FUENTE)
                 browser.close()
                 return []
 
@@ -675,7 +752,8 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
                 seen_ids.add(norm["id"])
                 results.append(norm)
         drain_buffer()
-        log.info(f"Tras carga inicial: {len(results)} vídeos")
+        log.info(tr(f"Tras carga inicial: {len(results)} vídeos",
+                    f"After initial load: {len(results)} videos"))
 
         # ── Scroll robusto ────────────────────────────────────────────────
         #
@@ -738,7 +816,8 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
         stale       = 0
         prev_dom_count = 0
 
-        log.info(f"Iniciando scroll (máx. {max_scrolls} pasos)...")
+        log.info(tr(f"Iniciando scroll (máx. {max_scrolls} pasos)...",
+                    f"Starting scroll (max {max_scrolls} steps)..."))
 
         while len(results) < limit and scroll_n < max_scrolls:
 
@@ -776,19 +855,24 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
             dom_grew = new_dom_count > prev_dom_count
             prev_dom_count = new_dom_count
 
-            log.info(
+            log.info(tr(
                 f"  Scroll {scroll_n:>3}/{max_scrolls} | "
                 f"+{added} nuevos en buffer | total {len(results)}/{limit} | "
+                f"DOM cards: {new_dom_count} | stale={stale}",
+                f"  Scroll {scroll_n:>3}/{max_scrolls} | "
+                f"+{added} new in buffer | total {len(results)}/{limit} | "
                 f"DOM cards: {new_dom_count} | stale={stale}"
-            )
+            ))
 
             if added == 0 and not dom_grew:
                 stale += 1
                 if stale >= stale_limit:
-                    log.info(
+                    log.info(tr(
                         f"Sin nuevos resultados en {stale_limit} scrolls. "
-                        f"Probable fin de resultados de TikTok."
-                    )
+                        f"Probable fin de resultados de TikTok.",
+                        f"No new results after {stale_limit} scrolls. "
+                        f"Likely end of TikTok results."
+                    ))
                     break
             else:
                 stale = 0
@@ -797,14 +881,16 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
         drain_buffer()
 
         if not results:
-            log.info("Red no capturó nada. Usando extracción DOM como fallback...")
+            log.info(tr("Red no capturó nada. Usando extracción DOM como fallback...",
+                        "Network captured nothing. Using DOM extraction as fallback..."))
             results = scrape_from_dom(page, limit)
 
         save_cookies(context)
         browser.close()
 
     results = results[:limit]
-    log.info(f"Total recopilados: {len(results)}")
+    log.info(tr(f"Total recopilados: {len(results)}",
+                f"Total collected: {len(results)}"))
     return results
 
 
@@ -835,7 +921,8 @@ def save_results(videos: list[dict], output_path: str, keyword: str):
                 data = json.load(f)
             existing = data if isinstance(data, list) else data.get("videos", [])
         except Exception as e:
-            log.warning(f"No se pudo leer archivo existente: {e}")
+            log.warning(tr(f"No se pudo leer archivo existente: {e}",
+                           f"Could not read existing file: {e}"))
 
     existing_ids = {v["id"] for v in existing}
 
@@ -860,14 +947,16 @@ def save_results(videos: list[dict], output_path: str, keyword: str):
     skipped   = len(videos) - len(new_videos)
 
     print("\n" + "═" * 54)
-    print(f"  Búsqueda:    {keyword!r}")
-    print(f"  Nuevos:      {len(new_videos)}   (ignorados por duplicado: {skipped})")
-    print(f"  ─────────────────────────────────────────")
-    print(f"  Sin ver:     {unseen}  ← los que verás en TikCurator")
-    print(f"  Aprobados:   {approved}")
-    print(f"  Rechazados:  {rejected}")
-    print(f"  Total total: {total}")
-    print(f"  Archivo:     {path.resolve()}")
+    print(tr(f"  Búsqueda:    {keyword!r}", f"  Search:      {keyword!r}"))
+    print(tr(f"  Nuevos:      {len(new_videos)}   (ignorados por duplicado: {skipped})",
+             f"  New:         {len(new_videos)}   (duplicates ignored: {skipped})"))
+    print("  ─────────────────────────────────────────")
+    print(tr(f"  Sin ver:     {unseen}  ← los que verás en TikCurator",
+             f"  Unseen:      {unseen}  ← the ones you will see in TikCurator"))
+    print(tr(f"  Aprobados:   {approved}", f"  Approved:    {approved}"))
+    print(tr(f"  Rechazados:  {rejected}", f"  Rejected:    {rejected}"))
+    print(tr(f"  Total total: {total}", f"  Grand total: {total}"))
+    print(tr(f"  Archivo:     {path.resolve()}", f"  File:        {path.resolve()}"))
     print("═" * 54 + "\n")
 
 
@@ -876,24 +965,39 @@ def save_results(videos: list[dict], output_path: str, keyword: str):
 # ══════════════════════════════════════════════════════════════════════════════
 
 def main():
+    es = idioma_actual() == "es"
     parser = argparse.ArgumentParser(
-        description="TikTok Scraper → JSON para TikCurator",
+        description=tr("TikTok Scraper → JSON para TikCurator",
+                      "TikTok Scraper → JSON for TikCurator"),
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
+        epilog=tr("""
 Ejemplos:
   python Scraper.py --login               # login con Chrome real (una sola vez)
   python Scraper.py --check-login         # ver estado de la sesión
   python Scraper.py "baile viral"         # búsqueda
   python Scraper.py "gaming" --limit 50
   python Scraper.py "recetas" --output cocina.json --headed
-        """,
+        """, """
+Examples:
+  python Scraper.py --login               # log in with real Chrome (once)
+  python Scraper.py --check-login         # check session status
+  python Scraper.py "viral dance"         # search
+  python Scraper.py "gaming" --limit 50
+  python Scraper.py "recipes" --output recipes.json --headed
+        """),
     )
-    parser.add_argument("keyword", nargs="?", help="Palabra o frase de búsqueda")
-    parser.add_argument("--login",       action="store_true", help="Iniciar sesión con Chrome real")
-    parser.add_argument("--check-login", action="store_true", help="Ver estado de la sesión guardada")
-    parser.add_argument("--limit",  "-l", type=int,  default=30,                 help="Máximo de vídeos (default: 30)")
-    parser.add_argument("--output", "-o", default="tiktok_videos.json",          help="Archivo de salida")
-    parser.add_argument("--headed",       action="store_true",                   help="Mostrar navegador durante el scraping")
+    parser.add_argument("keyword", nargs="?",
+                        help=tr("Palabra o frase de búsqueda", "Search word or phrase"))
+    parser.add_argument("--login",       action="store_true",
+                        help=tr("Iniciar sesión con Chrome real", "Log in with real Chrome"))
+    parser.add_argument("--check-login", action="store_true",
+                        help=tr("Ver estado de la sesión guardada", "Show saved session status"))
+    parser.add_argument("--limit",  "-l", type=int,  default=30,
+                        help=tr("Máximo de vídeos (default: 30)", "Maximum videos (default: 30)"))
+    parser.add_argument("--output", "-o", default="tiktok_videos.json",
+                        help=tr("Archivo de salida", "Output file"))
+    parser.add_argument("--headed",       action="store_true",
+                        help=tr("Mostrar navegador durante el scraping", "Show browser while scraping"))
     args = parser.parse_args()
 
     if args.login:
@@ -906,25 +1010,29 @@ Ejemplos:
 
     if not args.keyword:
         parser.print_help()
-        print("\nError: indica una palabra clave o usa --login")
+        print(tr("\nError: indica una palabra clave o usa --login",
+                 "\nError: specify a keyword or use --login"))
         sys.exit(1)
 
     limpiar_errores()
     try:
         videos = scrape(keyword=args.keyword, limit=args.limit, headed=args.headed)
     except Exception as e:
-        log.exception(f"Error inesperado durante el scraping de '{args.keyword}'")
-        notificar_error_general(str(e), f"Búsqueda: '{args.keyword}'", fuente=FUENTE)
+        log.exception(tr(f"Error inesperado durante el scraping de '{args.keyword}'",
+                         f"Unexpected error while scraping '{args.keyword}'"))
+        notificar_error_general(str(e), tr(f"Búsqueda: '{args.keyword}'",
+                                           f"Search: '{args.keyword}'"), fuente=FUENTE)
         enviar_todos_los_errores()
         sys.exit(1)
 
     if videos:
         save_results(videos, args.output, args.keyword)
     else:
-        log.error("Sin resultados. Si el problema persiste: python Scraper.py --login")
+        msg = tr("Sin resultados. Si el problema persiste: python Scraper.py --login",
+                 "No results. If the problem persists: python Scraper.py --login")
+        log.error(msg)
         notificar_error_general(
-            "Sin resultados. Si el problema persiste: python Scraper.py --login",
-            f"Búsqueda: '{args.keyword}'", fuente=FUENTE
+            msg, tr(f"Búsqueda: '{args.keyword}'", f"Search: '{args.keyword}'"), fuente=FUENTE
         )
         enviar_todos_los_errores()
         sys.exit(1)

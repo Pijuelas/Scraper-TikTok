@@ -33,6 +33,8 @@ from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import sync_playwright
 
+from i18n import tr
+
 
 def limpiar_bloqueo_perfil(perfil) -> None:
     """Elimina bloqueos Singleton* que deja Chromium si se cerró de golpe."""
@@ -242,7 +244,7 @@ _HTML = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Iniciar sesión — __SERVICE__</title>
+<title data-es="Iniciar sesión — __SERVICE__" data-en="Sign in — __SERVICE__">Iniciar sesión — __SERVICE__</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0f172a; color: #e2e8f0;
@@ -269,35 +271,44 @@ _HTML = """<!doctype html>
 </head>
 <body>
 <div class="wrap">
-  <h1>Iniciar sesión en __SERVICE__</h1>
-  <p class="hint">
+  <h1 data-es="Iniciar sesión en __SERVICE__" data-en="Sign in to __SERVICE__">Iniciar sesión en __SERVICE__</h1>
+  <p class="hint" data-es="Esta es la pantalla del navegador del servidor. Toca la imagen para hacer clic. Para escribir: haz clic en el campo de la imagen, escribe en la caja de texto y pulsa «Escribir». Cuando termines de iniciar sesión pulsa «✓ He terminado»."
+     data-en="This is the server browser screen. Tap the image to click. To type: click the field in the image, type in the text box and press «Type». When you finish signing in, press «✓ Done».">
     Esta es la pantalla del navegador del servidor. Toca la imagen para hacer clic.
     Para escribir: haz clic en el campo de la imagen, escribe en la caja de texto y
     pulsa «Escribir». Cuando termines de iniciar sesión pulsa «✓ He terminado».
   </p>
-  <img id="pantalla" alt="Pantalla del navegador del servidor">
+  <img id="pantalla" data-es="Pantalla del navegador del servidor" data-en="Server browser screen" alt="Pantalla del navegador del servidor">
   <div class="fila">
     <button type="button" onclick="enviarTecla('Enter')">Enter</button>
     <button type="button" onclick="enviarTecla('Tab')">Tab</button>
-    <button type="button" onclick="enviarTecla('Backspace')">⌫ Borrar</button>
+    <button type="button" onclick="enviarTecla('Backspace')" data-es="⌫ Borrar" data-en="⌫ Delete">⌫ Borrar</button>
     <button type="button" onclick="enviarTecla('Escape')">Esc</button>
-    <button type="button" onclick="recargar()">↻ Recargar</button>
-    <button type="button" onclick="atras()">← Atrás</button>
-    <button type="button" onclick="scroll(-600)">↑ Subir</button>
-    <button type="button" onclick="scroll(600)">↓ Bajar</button>
+    <button type="button" onclick="recargar()" data-es="↻ Recargar" data-en="↻ Reload">↻ Recargar</button>
+    <button type="button" onclick="atras()" data-es="← Atrás" data-en="← Back">← Atrás</button>
+    <button type="button" onclick="scroll(-600)" data-es="↑ Subir" data-en="↑ Up">↑ Subir</button>
+    <button type="button" onclick="scroll(600)" data-es="↓ Bajar" data-en="↓ Down">↓ Bajar</button>
   </div>
   <form class="fila" id="formTexto" autocomplete="off">
-    <input id="texto" type="text" placeholder="Texto para escribir en la página…"
+    <input id="texto" type="text" placeholder="Texto para escribir en la página…" data-es="Texto para escribir en la página…" data-en="Text to type on the page…"
            autocapitalize="off" autocorrect="off" spellcheck="false">
-    <button type="submit" class="primary">Escribir</button>
+    <button type="submit" class="primary" data-es="Escribir" data-en="Type">Escribir</button>
   </form>
   <div class="fila">
-    <button type="button" class="done" onclick="terminar()">✓ He terminado / Done</button>
+    <button type="button" class="done" onclick="terminar()" data-es="✓ He terminado" data-en="✓ Done">✓ He terminado / Done</button>
   </div>
-  <div id="final">✓ Login completado. Ya puedes cerrar esta ventana y volver a la terminal.</div>
-  <div id="estado">Conectando…</div>
+  <div id="final" data-es="✓ Login completado. Ya puedes cerrar esta ventana y volver a la terminal." data-en="✓ Login complete. You can close this window and return to the terminal.">✓ Login completado. Ya puedes cerrar esta ventana y volver a la terminal.</div>
+  <div id="estado" data-es="Conectando…" data-en="Connecting…">Conectando…</div>
 </div>
 <script>
+const LANG = ((navigator.language || 'en').toLowerCase().startsWith('es')) ? 'es' : 'en';
+document.documentElement.lang = LANG;
+document.querySelectorAll('[data-es]').forEach(el => {
+  const val = el.dataset[LANG] || el.dataset.es;
+  if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.placeholder = val;
+  else el.textContent = val;
+});
+function L(es, en){ return LANG === 'es' ? es : en; }
 const TOKEN = __TOKEN__;
 const img = document.getElementById('pantalla');
 const estado = document.getElementById('estado');
@@ -336,7 +347,7 @@ img.addEventListener('click', function(ev) {
 async function bucle() {
   try {
     const st = await (await fetch('/state?token=' + encodeURIComponent(TOKEN))).json();
-    estado.textContent = st.url ? ('Página actual: ' + st.url) : 'Cargando…';
+    estado.textContent = st.url ? (L('Página actual: ', 'Current page: ') + st.url) : L('Cargando…', 'Loading…');
     if (st.done && !terminado) {
       terminado = true;
       finalBox.style.display = 'block';
@@ -493,7 +504,8 @@ def ejecutar_login_web(puerto_cdp: int, servicio: str, save_cookies) -> int | No
         except OSError:
             continue
     if servidor is None:
-        print(f"  ✗ No se pudo abrir ningún puerto web para el login (probado desde {puerto_pref}).")
+        print(tr(f"  ✗ No se pudo abrir ningún puerto web para el login (probado desde {puerto_pref}).",
+                 f"  ✗ Could not open any web port for login (tried from {puerto_pref})."))
         return None
 
     hilo = threading.Thread(target=servidor.serve_forever, daemon=True)
@@ -508,17 +520,24 @@ def ejecutar_login_web(puerto_cdp: int, servicio: str, save_cookies) -> int | No
     url_local = f"http://127.0.0.1:{puerto_publico}/?token={token}"
 
     print("\n" + "═" * 66)
-    print(f"  LOGIN REMOTO — {servicio} (servidor sin pantalla visible)")
+    print(tr(f"  LOGIN REMOTO — {servicio} (servidor sin pantalla visible)",
+             f"  REMOTE LOGIN — {servicio} (headless server)"))
     print("═" * 66)
-    print("  Abre esta dirección en el navegador de tu móvil u ordenador")
-    print("  (debe estar en la misma red Wi-Fi/LAN):\n")
+    print(tr("  Abre esta dirección en el navegador de tu móvil u ordenador",
+             "  Open this address in your phone or computer browser"))
+    print(tr("  (debe estar en la misma red Wi-Fi/LAN):\n",
+             "  (it must be on the same Wi-Fi/LAN):\n"))
     print(f"    {url_publica}\n")
-    print(f"  En este mismo equipo: {url_local}")
-    print("  Si estás conectado por SSH y no puedes acceder desde otro equipo,")
-    print("  crea un túnel desde tu ordenador y abre la dirección local:\n")
+    print(tr(f"  En este mismo equipo: {url_local}", f"  On this machine: {url_local}"))
+    print(tr("  Si estás conectado por SSH y no puedes acceder desde otro equipo,",
+             "  If you are connected via SSH and cannot reach it from another device,"))
+    print(tr("  crea un túnel desde tu ordenador y abre la dirección local:\n",
+             "  create a tunnel from your computer and open the local address:\n"))
     print(f"    ssh -L {puerto_publico}:127.0.0.1:{puerto_publico} usuario@servidor\n")
-    print("  Dentro de la página: toca la pantalla para hacer clic, escribe el")
-    print("  texto con la caja inferior y pulsa «✓ He terminado» al acabar.")
+    print(tr("  Dentro de la página: toca la pantalla para hacer clic, escribe el",
+             "  On the page: tap the screen to click, type the"))
+    print(tr("  texto con la caja inferior y pulsa «✓ He terminado» al acabar.",
+             "  text in the bottom box and press «✓ Done» when finished."))
     print("═" * 66 + "\n", flush=True)
 
     n_cookies = None
@@ -526,7 +545,7 @@ def ejecutar_login_web(puerto_cdp: int, servicio: str, save_cookies) -> int | No
         with sync_playwright() as p:
             browser = p.chromium.connect_over_cdp(f"http://127.0.0.1:{puerto_cdp}")
             if not browser.contexts:
-                print("  ✗ No se pudo obtener el contexto del navegador.")
+                print(tr("  ✗ No se pudo obtener el contexto del navegador.", "  ✗ Could not get the browser context."))
                 browser.close()
                 return None
             context = browser.contexts[0]
@@ -590,14 +609,15 @@ def ejecutar_login_web(puerto_cdp: int, servicio: str, save_cookies) -> int | No
                 time.sleep(0.04)
 
             if not done.is_set():
-                print(f"\n  ⚠ Tiempo de espera agotado ({max(1, timeout_web // 60)} minutos).")
+                print(tr(f"\n  ⚠ Tiempo de espera agotado ({max(1, timeout_web // 60)} minutos).",
+                   f"\n  ⚠ Timed out ({max(1, timeout_web // 60)} minutes)."))
             n_cookies = save_cookies(context)
             try:
                 browser.close()
             except Exception:
                 pass
     except Exception as e:
-        print(f"\n  ✗ Error en el login remoto: {e}")
+        print(tr(f"\n  ✗ Error en el login remoto: {e}", f"\n  ✗ Remote login error: {e}"))
         n_cookies = None
     finally:
         try:

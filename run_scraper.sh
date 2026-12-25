@@ -10,6 +10,22 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$PROJECT_DIR" || exit 1
 
 VENV_PYTHON="$PROJECT_DIR/venv/bin/python"
+
+lang_es() {
+    local loc="${TIKTOK_LANG:-${LC_ALL:-${LC_MESSAGES:-$LANG}}}"
+    case "${loc,,}" in es*) return 0;; esac
+    return 1
+}
+
+msg() {
+    local text
+    if lang_es; then text="$1"; else text="$2"; fi
+    echo "$text"
+}
+
+log_msg() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $(if lang_es; then echo "$1"; else echo "$2"; fi)"
+}
 CONFIG_RUNTIME="$PROJECT_DIR/config_runtime.py"
 
 KEYWORDS=()
@@ -27,19 +43,19 @@ if [ -x "$VENV_PYTHON" ] && [ -f "$CONFIG_RUNTIME" ]; then
 fi
 
 if [ ${#KEYWORDS[@]} -eq 0 ]; then
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] SCRAPER: no hay keywords configuradas."
-    echo "  Ejecuta ./setup para indicar al menos un tema de búsqueda."
+    log_msg "SCRAPER: no hay keywords configuradas." "SCRAPER: no keywords configured."
+    msg "  Ejecuta ./setup para indicar al menos un tema de búsqueda." "  Run ./setup to set at least one search topic."
     exit 0
 fi
 
 mkdir -p Data
 
 for kw in "${KEYWORDS[@]}"; do
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] SCRAPER: buscando '$kw' (límite $LIMIT)"
+    log_msg "SCRAPER: buscando '$kw' (límite $LIMIT)" "SCRAPER: searching '$kw' (limit $LIMIT)"
     "$VENV_PYTHON" Scraper.py "$kw" --limit "$LIMIT" --output "Data/${kw}.json"
     if [ $? -ne 0 ]; then
-        echo "[$(date '+%Y-%m-%d %H:%M:%S')] ✗ Error scrapeando '$kw' (sigo con el resto)"
+        log_msg "✗ Error scrapeando '$kw' (sigo con el resto)" "✗ Error scraping '$kw' (continuing with the rest)"
     fi
 done
 
-echo "[$(date '+%Y-%m-%d %H:%M:%S')] SCRAPER: ronda completa"
+log_msg "SCRAPER: ronda completa" "SCRAPER: round complete"

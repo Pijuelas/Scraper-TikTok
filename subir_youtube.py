@@ -14,6 +14,8 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 
+from i18n import tr
+
 try:
     from playwright.sync_api import (
         sync_playwright,
@@ -23,7 +25,7 @@ try:
         expect,
     )
 except ImportError:
-    print("ERROR: Playwright no está instalado.")
+    print(tr("ERROR: Playwright no está instalado.", "ERROR: Playwright is not installed."))
     print("  pip install playwright")
     print("  playwright install chromium")
     sys.exit(1)
@@ -31,7 +33,8 @@ except ImportError:
 try:
     import requests
 except ImportError:
-    print("⚠️ Módulo requests no instalado. Las notificaciones de Telegram no funcionarán.")
+    print(tr("⚠️ Módulo requests no instalado. Las notificaciones de Telegram no funcionarán.",
+             "⚠️ requests module not installed. Telegram notifications will not work."))
     requests = None
 
 from login_helper import (
@@ -134,9 +137,13 @@ notificar_error_critico = partial(_notificar_error_critico, fuente=FUENTE)
 
 def notificar_sin_videos(json_name: str = "") -> None:
     """Acumula que no hay videos disponibles para subir"""
-    mensaje = translator.traducir_para_telegram("No hay videos disponibles para subir", "", FUENTE)
+    mensaje = translator.traducir_para_telegram(
+        tr("No hay videos disponibles para subir", "No videos available to upload"), "", FUENTE)
     if json_name:
-        mensaje = mensaje.replace("No hay videos disponibles", f"No hay videos disponibles en <b>{json_name}</b>")
+        mensaje = mensaje.replace(
+            tr("No hay videos disponibles", "No videos available"),
+            tr(f"No hay videos disponibles en <b>{json_name}</b>",
+               f"No videos available in <b>{json_name}</b>"))
     agregar_error(mensaje)
 
 
@@ -169,7 +176,8 @@ class UploadScheduler:
                         data['last_cleanup'] = datetime.now(timezone.utc).isoformat()
                     return data
             except Exception as e:
-                log.warning(f"Error cargando schedule, creando nuevo: {e}")
+                log.warning(tr(f"Error cargando schedule, creando nuevo: {e}",
+                               f"Error loading schedule, creating a new one: {e}"))
                 return self._create_empty()
         return self._create_empty()
     
@@ -201,7 +209,8 @@ class UploadScheduler:
         self.data['last_cleanup'] = now.isoformat()
         
         if len(self.data['scheduled_uploads']) != original_count:
-            log.info(f"Limpieza: {original_count - len(self.data['scheduled_uploads'])} registros antiguos eliminados")
+            log.info(tr(f"Limpieza: {original_count - len(self.data['scheduled_uploads'])} registros antiguos eliminados",
+                        f"Cleanup: {original_count - len(self.data['scheduled_uploads'])} old entries removed"))
             self._save()
     
     @staticmethod
@@ -234,7 +243,8 @@ class UploadScheduler:
             earliest = max(earliest, last_time + timedelta(hours=SCHEDULE_INTERVAL_HOURS))
 
         next_slot = self._slot_en_rejilla(earliest)
-        log.debug(f"📅 Próximo slot disponible: {next_slot.strftime('%Y-%m-%d %H:%M')}")
+        log.debug(tr(f"📅 Próximo slot disponible: {next_slot.strftime('%Y-%m-%d %H:%M')}",
+                     f"📅 Next available slot: {next_slot.strftime('%Y-%m-%d %H:%M')}"))
         return next_slot
 
     def huecos_libres_hasta(self, limite: datetime) -> int:
@@ -295,7 +305,8 @@ class UploadScheduler:
                        scheduled_time: Optional[datetime] = None,
                        youtube_url: str = "") -> bool:
         if not self.can_schedule(video_id):
-            log.warning(f"No se puede programar '{video_title}': ventana llena o video ya programado")
+            log.warning(tr(f"No se puede programar '{video_title}': ventana llena o video ya programado",
+                           f"Cannot schedule '{video_title}': window full or video already scheduled"))
             return False
         
         if scheduled_time is None:
@@ -306,7 +317,8 @@ class UploadScheduler:
         now = datetime.now(timezone.utc)
         min_time = now + timedelta(hours=2)
         if scheduled_time < min_time:
-            log.warning(f"⚠️ Hora programada {scheduled_time} es demasiado pronto, ajustando...")
+            log.warning(tr(f"⚠️ Hora programada {scheduled_time} es demasiado pronto, ajustando...",
+                           f"⚠️ Scheduled time {scheduled_time} is too soon, adjusting..."))
             scheduled_time = self.get_next_available_slot()
         
         if scheduled_time.hour >= SCHEDULE_END_HOUR:
@@ -325,7 +337,8 @@ class UploadScheduler:
         self.data['scheduled_uploads'].sort(key=lambda x: x['scheduled_time'])
         self._save()
         
-        log.info(f"📅 Video programado: '{video_title}' → {scheduled_time.strftime('%Y-%m-%d %H:%M UTC')}")
+        log.info(tr(f"📅 Video programado: '{video_title}' → {scheduled_time.strftime('%Y-%m-%d %H:%M UTC')}",
+                    f"📅 Video scheduled: '{video_title}' → {scheduled_time.strftime('%Y-%m-%d %H:%M UTC')}"))
         return True
     
     def update_video_url(self, video_id: str, youtube_url: str):
@@ -341,17 +354,22 @@ class UploadScheduler:
     
     def get_schedule_summary(self) -> str:
         if not self.data['scheduled_uploads']:
-            return "No hay videos programados"
+            return tr("No hay videos programados", "No videos scheduled")
         
         total = len(self.data['scheduled_uploads'])
         first = datetime.fromisoformat(self.data['scheduled_uploads'][0]['scheduled_time'])
         last = datetime.fromisoformat(self.data['scheduled_uploads'][-1]['scheduled_time'])
         remaining = self.get_window_remaining()
         
-        return (f"📊 Programados: {total} videos | "
-                f"Desde: {first.strftime('%d/%m %H:%M')} | "
-                f"Hasta: {last.strftime('%d/%m %H:%M')} | "
-                f"Espacio restante: {remaining}h")
+        return tr(
+            f"📊 Programados: {total} videos | "
+            f"Desde: {first.strftime('%d/%m %H:%M')} | "
+            f"Hasta: {last.strftime('%d/%m %H:%M')} | "
+            f"Espacio restante: {remaining}h",
+            f"📊 Scheduled: {total} videos | "
+            f"From: {first.strftime('%d/%m %H:%M')} | "
+            f"To: {last.strftime('%d/%m %H:%M')} | "
+            f"Remaining space: {remaining}h")
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -446,7 +464,7 @@ def obtener_titulo_video(video: Dict[str, Any]) -> str:
     """Obtiene el título del video, con fallback al ID."""
     titulo = video.get("title", "")
     if not titulo or titulo.strip() == "":
-        titulo = video.get("id", "video_sin_titulo")
+        titulo = video.get("id", tr("video_sin_titulo", "untitled_video"))
     return titulo[:100]
 
 
@@ -485,11 +503,14 @@ def limpiar_carpetas_vacias():
                 if not any(carpeta.iterdir()):
                     carpeta.rmdir()
                     eliminadas += 1
-                    log.info(f"🗑️ Carpeta vacía eliminada: {carpeta}")
+                    log.info(tr(f"🗑️ Carpeta vacía eliminada: {carpeta}",
+                                f"🗑️ Empty folder removed: {carpeta}"))
             except Exception as e:
-                log.warning(f"⚠️ No se pudo eliminar {carpeta}: {e}")
+                log.warning(tr(f"⚠️ No se pudo eliminar {carpeta}: {e}",
+                               f"⚠️ Could not remove {carpeta}: {e}"))
     if eliminadas > 0:
-        log.info(f"🗑️ {eliminadas} carpetas vacías eliminadas")
+        log.info(tr(f"🗑️ {eliminadas} carpetas vacías eliminadas",
+                    f"🗑️ {eliminadas} empty folders removed"))
     return eliminadas
 
 
@@ -522,19 +543,19 @@ def find_chrome() -> str | None:
 
     for c in candidates:
         if Path(c).exists():
-            log.info(f"Chrome encontrado: {c}")
+            log.info(tr(f"Chrome encontrado: {c}", f"Chrome found: {c}"))
             return c
 
     for name in ("google-chrome", "google-chrome-stable", "chromium-browser", "chromium"):
         found = shutil.which(name)
         if found:
-            log.info(f"Chrome encontrado en PATH: {found}")
+            log.info(tr(f"Chrome encontrado en PATH: {found}", f"Chrome found in PATH: {found}"))
             return found
 
     # Último recurso: el Chromium que instala Playwright
     ruta = ruta_chromium_playwright()
     if ruta:
-        log.info(f"Chrome encontrado (Playwright): {ruta}")
+        log.info(tr(f"Chrome encontrado (Playwright): {ruta}", f"Chrome found (Playwright): {ruta}"))
         return ruta
 
     return None
@@ -565,13 +586,13 @@ def save_cookies(context: BrowserContext) -> int:
 
 def load_cookies(context: BrowserContext) -> bool:
     if not COOKIES_FILE.exists():
-        log.warning("⚠️ No existe archivo de cookies")
+        log.warning(tr("⚠️ No existe archivo de cookies", "⚠️ Cookies file does not exist"))
         return False
     try:
         with open(COOKIES_FILE, encoding="utf-8") as f:
             cookies = json.load(f)
         if not cookies:
-            log.warning("⚠️ Archivo de cookies vacío")
+            log.warning(tr("⚠️ Archivo de cookies vacío", "⚠️ Cookies file is empty"))
             return False
         
         # Filtrar solo cookies importantes de YouTube
@@ -585,19 +606,22 @@ def load_cookies(context: BrowserContext) -> bool:
                     break
         
         if not valid_cookies:
-            log.warning("⚠️ No hay cookies válidas para YouTube")
+            log.warning(tr("⚠️ No hay cookies válidas para YouTube", "⚠️ No valid YouTube cookies"))
             return False
         
-        log.info(f"🍪 Cargando {len(valid_cookies)} cookies de YouTube/Google")
+        log.info(tr(f"🍪 Cargando {len(valid_cookies)} cookies de YouTube/Google",
+                    f"🍪 Loading {len(valid_cookies)} YouTube/Google cookies"))
         context.add_cookies(valid_cookies)
         
         # Verificar que las cookies se cargaron
         all_cookies = context.cookies()
-        log.info(f"🍪 Total cookies en contexto: {len(all_cookies)}")
+        log.info(tr(f"🍪 Total cookies en contexto: {len(all_cookies)}",
+                    f"🍪 Total cookies in context: {len(all_cookies)}"))
         
         return True
     except Exception as e:
-        log.warning(f"No se pudieron cargar las cookies: {e}")
+        log.warning(tr(f"No se pudieron cargar las cookies: {e}",
+                       f"Could not load cookies: {e}"))
         return False
 
 
@@ -615,10 +639,12 @@ def do_login():
     """
     chrome_path = find_chrome()
     if not chrome_path:
-        print("\n  ✗ No se encontró Chrome/Chromium instalado en el sistema.")
-        print("    Instala Google Chrome/Chromium o ejecuta:")
+        print(tr("\n  ✗ No se encontró Chrome/Chromium instalado en el sistema.",
+                 "\n  ✗ Chrome/Chromium is not installed on the system."))
+        print(tr("    Instala Google Chrome/Chromium o ejecuta:",
+                 "    Install Google Chrome/Chromium or run:"))
         print("      python -m playwright install chromium")
-        print("    y vuelve a intentarlo.\n")
+        print(tr("    y vuelve a intentarlo.\n", "    and try again.\n"))
         return
 
     LOGIN_PROFILE.mkdir(parents=True, exist_ok=True)
@@ -626,21 +652,28 @@ def do_login():
 
     with preparar_entorno_login() as entorno:
         print("\n" + "═" * 62)
-        print("  LOGIN — YouTube (con tu Chrome real)")
+        print(tr("  LOGIN — YouTube (con tu Chrome real)", "  LOGIN — YouTube (with your real Chrome)"))
         print("═" * 62)
-        print(f"  Chrome:  {chrome_path}")
-        print(f"  Perfil:  {LOGIN_PROFILE}")
+        print(tr(f"  Chrome:  {chrome_path}", f"  Chrome:   {chrome_path}"))
+        print(tr(f"  Perfil:  {LOGIN_PROFILE}", f"  Profile:  {LOGIN_PROFILE}"))
         print()
         if entorno["usar_web"]:
-            print("  Este equipo no tiene una pantalla visible para el navegador.")
-            print("  Se habilitará una página web local con la pantalla del")
-            print("  navegador para que inicies sesión desde tu móvil u otro")
-            print("  ordenador de la misma red (o mediante un túnel SSH).")
-            print("  La dirección aparecerá en unos segundos.")
+            print(tr("  Este equipo no tiene una pantalla visible para el navegador.",
+                     "  This machine has no visible display for the browser."))
+            print(tr("  Se habilitará una página web local con la pantalla del",
+                     "  A local web page showing the browser screen will be enabled"))
+            print(tr("  navegador para que inicies sesión desde tu móvil u otro",
+                     "  so you can sign in from your phone or another computer"))
+            print(tr("  ordenador de la misma red (o mediante un túnel SSH).",
+                     "  on the same network (or through an SSH tunnel)."))
+            print(tr("  La dirección aparecerá en unos segundos.",
+                     "  The address will appear in a few seconds."))
         else:
-            print("  1. Se abrirá tu Chrome real.")
-            print("  2. Inicia sesión con tu cuenta de Google/YouTube con normalidad.")
-            print("  3. Cuando veas tu canal en YouTube Studio, vuelve aquí y pulsa ENTER.")
+            print(tr("  1. Se abrirá tu Chrome real.", "  1. Your real Chrome will open."))
+            print(tr("  2. Inicia sesión con tu cuenta de Google/YouTube con normalidad.",
+                     "  2. Sign in with your Google/YouTube account normally."))
+            print(tr("  3. Cuando veas tu canal en YouTube Studio, vuelve aquí y pulsa ENTER.",
+                     "  3. When you see your channel in YouTube Studio, come back here and press ENTER."))
         print("═" * 62 + "\n", flush=True)
 
         chrome_args = [
@@ -656,30 +689,38 @@ def do_login():
         if Path("/.dockerenv").exists() or os.environ.get("CHROME_NO_SANDBOX") == "1":
             chrome_args.extend(["--no-sandbox", "--disable-dev-shm-usage"])
 
-        log.info("Lanzando Chrome real...")
+        log.info(tr("Lanzando Chrome real...", "Launching real Chrome..."))
         proc = subprocess.Popen(chrome_args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
         try:
             if not esperar_cdp(CDP_PORT, proc, timeout=30):
-                log.error("Chrome no levantó el puerto de depuración.")
-                print("  Comprueba que Chrome/Chromium puede ejecutarse en este equipo.")
+                log.error(tr("Chrome no levantó el puerto de depuración.",
+                             "Chrome did not open the debugging port."))
+                print(tr("  Comprueba que Chrome/Chromium puede ejecutarse en este equipo.",
+                         "  Check that Chrome/Chromium can run on this machine."))
                 return
-            log.info(f"Chrome CDP listo en puerto {CDP_PORT}")
+            log.info(tr(f"Chrome CDP listo en puerto {CDP_PORT}",
+                        f"Chrome CDP ready on port {CDP_PORT}"))
 
             if entorno["usar_web"]:
                 n = ejecutar_login_web(CDP_PORT, "YouTube", save_cookies)
             else:
                 try:
-                    input("  Pulsa ENTER cuando hayas iniciado sesión en YouTube... ")
+                    input(tr("  Pulsa ENTER cuando hayas iniciado sesión en YouTube... ",
+                             "  Press ENTER once you have signed in to YouTube... "))
                 except EOFError:
-                    print("\n  Entrada cerrada; no se puede esperar el login en modo con pantalla.")
+                    print(tr("\n  Entrada cerrada; no se puede esperar el login en modo con pantalla.",
+                             "\n  Input closed; cannot wait for login in headed mode."))
                     return
-                log.info("Conectando a Chrome para extraer las cookies...")
+                log.info(tr("Conectando a Chrome para extraer las cookies...",
+                            "Connecting to Chrome to extract cookies..."))
                 n = guardar_cookies_via_cdp(CDP_PORT, save_cookies)
 
             if n is None:
-                log.error("No se pudieron extraer las cookies de YouTube.")
-                print("  Comprueba que Chrome/Chromium puede ejecutarse y vuelve a intentarlo.")
+                log.error(tr("No se pudieron extraer las cookies de YouTube.",
+                             "Could not extract YouTube cookies."))
+                print(tr("  Comprueba que Chrome/Chromium puede ejecutarse y vuelve a intentarlo.",
+                         "  Check that Chrome/Chromium can run and try again."))
                 return
         finally:
             try:
@@ -693,11 +734,14 @@ def do_login():
 
         print()
         if n > 0:
-            print(f"  ✓ {n} cookies guardadas → {COOKIES_FILE.name}")
-            print("    Ya puedes ejecutar el uploader normalmente:")
+            print(tr(f"  ✓ {n} cookies guardadas → {COOKIES_FILE.name}",
+                     f"  ✓ {n} cookies saved → {COOKIES_FILE.name}"))
+            print(tr("    Ya puedes ejecutar el uploader normalmente:",
+                     "    You can now run the uploader normally:"))
             print("    python subir_youtube.py\n")
         else:
-            print("  ⚠ No se detectaron cookies de google.com/youtube.com.\n")
+            print(tr("  ⚠ No se detectaron cookies de google.com/youtube.com.\n",
+                     "  ⚠ No google.com/youtube.com cookies were detected.\n"))
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -726,9 +770,9 @@ def launch_context(playwright, headless: bool = True):
     # Cargar cookies
     cookies_loaded = load_cookies(context)
     if cookies_loaded:
-        log.info("🍪 Cookies cargadas correctamente")
+        log.info(tr("🍪 Cookies cargadas correctamente", "🍪 Cookies loaded successfully"))
     else:
-        log.warning("⚠️ No se pudieron cargar cookies")
+        log.warning(tr("⚠️ No se pudieron cargar cookies", "⚠️ Could not load cookies"))
     
     return browser, context
 
@@ -737,7 +781,8 @@ def check_session(context: BrowserContext) -> bool:
     """Verifica si hay sesión activa en YouTube Studio."""
     page = context.new_page()
     try:
-        log.info("🔍 Verificando sesión en YouTube Studio...")
+        log.info(tr("🔍 Verificando sesión en YouTube Studio...",
+                    "🔍 Checking session in YouTube Studio..."))
         
         # Ir a YouTube Studio
         page.goto(STUDIO_URL, wait_until="domcontentloaded", timeout=30_000)
@@ -759,7 +804,8 @@ def check_session(context: BrowserContext) -> bool:
             # Buscar botón de login de Google
             login_btn = page.locator('a[href*="accounts.google.com/signin"]').first
             if login_btn.count() > 0 and login_btn.is_visible():
-                log.error("❌ Se detectó botón de login - sesión NO activa")
+                log.error(tr("❌ Se detectó botón de login - sesión NO activa",
+                             "❌ Login button detected - session NOT active"))
                 return False
         except:
             pass
@@ -768,7 +814,8 @@ def check_session(context: BrowserContext) -> bool:
         try:
             create_btn = page.get_by_role("button", name=re.compile("Create|Crear", re.I)).first
             if create_btn.count() > 0 and create_btn.is_visible():
-                log.info("✅ Sesión activa confirmada (botón 'Crear' visible)")
+                log.info(tr("✅ Sesión activa confirmada (botón 'Crear' visible)",
+                            "✅ Active session confirmed ('Create' button visible)"))
                 return True
         except:
             pass
@@ -777,7 +824,7 @@ def check_session(context: BrowserContext) -> bool:
         try:
             avatar = page.locator('#avatar-container, ytcp-avatar, #channel-avatar').first
             if avatar.count() > 0 and avatar.is_visible():
-                log.info("✅ Sesión activa (avatar visible)")
+                log.info(tr("✅ Sesión activa (avatar visible)", "✅ Active session (avatar visible)"))
                 return True
         except:
             pass
@@ -786,7 +833,8 @@ def check_session(context: BrowserContext) -> bool:
         try:
             title = page.title()
             if "YouTube Studio" in title:
-                log.info("✅ Sesión activa (título de página: YouTube Studio)")
+                log.info(tr("✅ Sesión activa (título de página: YouTube Studio)",
+                            "✅ Active session (page title: YouTube Studio)"))
                 return True
         except:
             pass
@@ -795,7 +843,8 @@ def check_session(context: BrowserContext) -> bool:
         try:
             dashboard = page.locator('#dashboard, .dashboard-container, ytcp-dashboard').first
             if dashboard.count() > 0 and dashboard.is_visible():
-                log.info("✅ Sesión activa (dashboard visible)")
+                log.info(tr("✅ Sesión activa (dashboard visible)",
+                            "✅ Active session (dashboard visible)"))
                 return True
         except:
             pass
@@ -803,16 +852,19 @@ def check_session(context: BrowserContext) -> bool:
         # Último intento: esperar a que aparezca algún elemento característico
         try:
             page.wait_for_selector('ytcp-button[aria-label*="Crear"], ytcp-button[aria-label*="Create"]', timeout=10_000)
-            log.info("✅ Sesión activa (botón Crear encontrado por selector)")
+            log.info(tr("✅ Sesión activa (botón Crear encontrado por selector)",
+                        "✅ Active session ('Create' button found by selector)"))
             return True
         except:
             pass
         
-        log.error("❌ No se detectaron indicadores de sesión activa")
+        log.error(tr("❌ No se detectaron indicadores de sesión activa",
+                     "❌ No active session indicators detected"))
         return False
         
     except Exception as e:
-        log.error(f"❌ Error verificando sesión: {e}")
+        log.error(tr(f"❌ Error verificando sesión: {e}",
+                     f"❌ Error checking session: {e}"))
         return False
     finally:
         page.close()
@@ -839,7 +891,7 @@ def _click_button(page: Page, *names: str, timeout: int = DEFAULT_TIMEOUT):
                     is_disabled = btn.get_attribute("disabled") or btn.get_attribute("aria-disabled") == "true"
                     if not is_disabled:
                         btn.click()
-                        log.debug(f"✅ Click en botón: {name}")
+                        log.debug(tr(f"✅ Click en botón: {name}", f"✅ Clicked button: {name}"))
                         return
             
             for name in names:
@@ -851,7 +903,8 @@ def _click_button(page: Page, *names: str, timeout: int = DEFAULT_TIMEOUT):
                         is_disabled = inner_btn.get_attribute("disabled") or inner_btn.get_attribute("aria-disabled") == "true"
                         if not is_disabled:
                             inner_btn.click()
-                            log.debug(f"✅ Click en ytcp-button: {name}")
+                            log.debug(tr(f"✅ Click en ytcp-button: {name}",
+                                         f"✅ Clicked ytcp-button: {name}"))
                             return
             
             btn = page.locator('#next-button, #save-button, #publish-button, #schedule-button, #done-button').first
@@ -862,7 +915,7 @@ def _click_button(page: Page, *names: str, timeout: int = DEFAULT_TIMEOUT):
                     is_disabled = inner_btn.get_attribute("disabled") or inner_btn.get_attribute("aria-disabled") == "true"
                     if not is_disabled:
                         inner_btn.click()
-                        log.debug("✅ Click en botón por ID")
+                        log.debug(tr("✅ Click en botón por ID", "✅ Clicked button by ID"))
                         return
             
             for name in names:
@@ -870,14 +923,15 @@ def _click_button(page: Page, *names: str, timeout: int = DEFAULT_TIMEOUT):
                 if btn.count() > 0:
                     btn.wait_for(state="visible", timeout=timeout)
                     btn.click()
-                    log.debug(f"✅ Click en botón por aria-label: {name}")
+                    log.debug(tr(f"✅ Click en botón por aria-label: {name}",
+                                 f"✅ Clicked button by aria-label: {name}"))
                     return
             
             btn = page.get_by_role("button", name=pattern).first
             if btn.count() > 0:
                 btn.wait_for(state="visible", timeout=timeout)
                 btn.click()
-                log.debug("✅ Click en botón por role")
+                log.debug(tr("✅ Click en botón por role", "✅ Clicked button by role"))
                 return
             
             time.sleep(2)
@@ -901,7 +955,8 @@ def _click_button(page: Page, *names: str, timeout: int = DEFAULT_TIMEOUT):
                             return false;
                         }}
                     """)
-                    log.debug("✅ Click en botón por JavaScript")
+                    log.debug(tr("✅ Click en botón por JavaScript",
+                                 "✅ Clicked button via JavaScript"))
                     return
                 except:
                     raise
@@ -919,37 +974,40 @@ def _fill_rich_textbox(page: Page, index: int, text: str):
 
 def set_schedule_datetime(page: Page, scheduled_time: datetime, debug: bool = False):
     """Configura la fecha y hora de publicación en YouTube Studio."""
-    log.info(f"⏰ Configurando programación para: {scheduled_time.strftime('%Y-%m-%d %H:%M')}")
+    log.info(tr(f"⏰ Configurando programación para: {scheduled_time.strftime('%Y-%m-%d %H:%M')}",
+                f"⏰ Configuring schedule for: {scheduled_time.strftime('%Y-%m-%d %H:%M')}"))
     
     try:
         try:
             second_container = page.locator('#second-container').first
             if second_container.count() > 0:
                 second_container.wait_for(state="visible", timeout=5_000)
-                log.info("✅ Sección 'Programar' visible")
+                log.info(tr("✅ Sección 'Programar' visible", "✅ 'Schedule' section visible"))
         except:
             pass
         
         time.sleep(1)
         
         # CONFIGURAR FECHA
-        log.info("📅 Configurando fecha...")
+        log.info(tr("📅 Configurando fecha...", "📅 Configuring date..."))
         
         try:
             date_trigger = page.locator('ytcp-text-dropdown-trigger#datepicker-trigger').first
             if date_trigger.count() > 0:
                 date_trigger.wait_for(state="visible", timeout=5_000)
                 date_trigger.click()
-                log.info("✅ Datepicker trigger clickeado")
+                log.info(tr("✅ Datepicker trigger clickeado", "✅ Datepicker trigger clicked"))
                 time.sleep(1.5)
             else:
                 date_trigger = page.locator('.dropdown-trigger-text:has-text("ago"), .dropdown-trigger-text:has-text("Aug")').first
                 if date_trigger.count() > 0:
                     date_trigger.click()
-                    log.info("✅ Datepicker trigger clickeado (fallback)")
+                    log.info(tr("✅ Datepicker trigger clickeado (fallback)",
+                                "✅ Datepicker trigger clicked (fallback)"))
                     time.sleep(1.5)
         except Exception as e:
-            log.warning(f"No se encontró el trigger de fecha: {e}")
+            log.warning(tr(f"No se encontró el trigger de fecha: {e}",
+                           f"Date trigger not found: {e}"))
         
         target_day = scheduled_time.day
         
@@ -960,15 +1018,18 @@ def set_schedule_datetime(page: Page, scheduled_time: datetime, debug: bool = Fa
             if day_element.count() > 0:
                 day_element.wait_for(state="visible", timeout=5_000)
                 day_element.click()
-                log.info(f"✅ Día seleccionado: {target_day}")
+                log.info(tr(f"✅ Día seleccionado: {target_day}",
+                            f"✅ Day selected: {target_day}"))
             else:
-                log.info("🔄 Día no visible, navegando en el calendario...")
+                log.info(tr("🔄 Día no visible, navegando en el calendario...",
+                            "🔄 Day not visible, navigating the calendar..."))
                 for _ in range(5):
                     try:
                         day_element = page.locator(f'.calendar-day:has-text("{target_day}")').first
                         if day_element.count() > 0:
                             day_element.click()
-                            log.info(f"✅ Día seleccionado después de navegar: {target_day}")
+                            log.info(tr(f"✅ Día seleccionado después de navegar: {target_day}",
+                                        f"✅ Day selected after navigating: {target_day}"))
                             break
                     except:
                         pass
@@ -978,11 +1039,13 @@ def set_schedule_datetime(page: Page, scheduled_time: datetime, debug: bool = Fa
                         if next_btn.count() > 0:
                             next_btn.click()
                             time.sleep(0.5)
-                            log.info("🔄 Navegando al mes siguiente")
+                            log.info(tr("🔄 Navegando al mes siguiente",
+                                        "🔄 Navigating to the next month"))
                     except:
                         pass
         except Exception as e:
-            log.warning(f"Error seleccionando día: {e}")
+            log.warning(tr(f"Error seleccionando día: {e}",
+                           f"Error selecting day: {e}"))
         
         time.sleep(1)
         
@@ -994,12 +1057,13 @@ def set_schedule_datetime(page: Page, scheduled_time: datetime, debug: bool = Fa
         time.sleep(1)
         
         # CONFIGURAR HORA
-        log.info("⏰ Configurando hora...")
+        log.info(tr("⏰ Configurando hora...", "⏰ Configuring time..."))
         
         time_container = page.locator('ytcp-form-input-container#time-of-day-container').first
         
         if time_container.count() > 0:
-            log.info("✅ Contenedor de hora encontrado")
+            log.info(tr("✅ Contenedor de hora encontrado",
+                        "✅ Time container found"))
             time_container.wait_for(state="visible", timeout=5_000)
             
             time_input = time_container.locator('tp-yt-paper-input#textbox input').first
@@ -1018,31 +1082,39 @@ def set_schedule_datetime(page: Page, scheduled_time: datetime, debug: bool = Fa
                     target_hour = (target_hour + 1) % 24
                 
                 time_str = f"{target_hour}:{rounded_minute:02d}"
-                log.info(f"⏰ Buscando hora: {time_str}")
+                log.info(tr(f"⏰ Buscando hora: {time_str}",
+                            f"⏰ Looking for time: {time_str}"))
                 
                 try:
                     time_item = page.locator(f'tp-yt-paper-item:has-text("{time_str}")').first
                     if time_item.count() > 0:
                         time_item.wait_for(state="visible", timeout=3_000)
                         time_item.click()
-                        log.info(f"✅ Hora seleccionada del menú: {time_str}")
+                        log.info(tr(f"✅ Hora seleccionada del menú: {time_str}",
+                                    f"✅ Time selected from menu: {time_str}"))
                     else:
-                        log.info(f"🔄 Escribiendo hora directamente: {time_str}")
+                        log.info(tr(f"🔄 Escribiendo hora directamente: {time_str}",
+                                    f"🔄 Typing time directly: {time_str}"))
                         time_input.fill(time_str)
                         page.keyboard.press("Enter")
-                        log.info(f"✅ Hora escrita: {time_str}")
+                        log.info(tr(f"✅ Hora escrita: {time_str}",
+                                    f"✅ Time typed: {time_str}"))
                 except Exception as e:
-                    log.warning(f"Error seleccionando hora del menú: {e}")
+                    log.warning(tr(f"Error seleccionando hora del menú: {e}",
+                                   f"Error selecting time from menu: {e}"))
                     try:
                         time_input.fill(time_str)
                         page.keyboard.press("Enter")
-                        log.info(f"✅ Hora escrita (fallback): {time_str}")
+                        log.info(tr(f"✅ Hora escrita (fallback): {time_str}",
+                                    f"✅ Time typed (fallback): {time_str}"))
                     except:
                         pass
             else:
-                log.warning("⚠️ No se encontró el input de hora")
+                log.warning(tr("⚠️ No se encontró el input de hora",
+                               "⚠️ Time input not found"))
         else:
-            log.info("🔄 Buscando input de hora por otros selectores...")
+            log.info(tr("🔄 Buscando input de hora por otros selectores...",
+                        "🔄 Looking for time input with other selectors..."))
             
             time_selectors = [
                 'ytcp-form-input-container input',
@@ -1069,9 +1141,11 @@ def set_schedule_datetime(page: Page, scheduled_time: datetime, debug: bool = Fa
                 time_str = scheduled_time.strftime("%H:%M")
                 time_input.fill(time_str)
                 page.keyboard.press("Enter")
-                log.info(f"✅ Hora configurada (fallback): {time_str}")
+                log.info(tr(f"✅ Hora configurada (fallback): {time_str}",
+                            f"✅ Time configured (fallback): {time_str}"))
             else:
-                log.info("🔄 Usando JavaScript para configurar la hora...")
+                log.info(tr("🔄 Usando JavaScript para configurar la hora...",
+                            "🔄 Using JavaScript to set the time..."))
                 try:
                     page.evaluate(f"""
                         () => {{
@@ -1087,9 +1161,11 @@ def set_schedule_datetime(page: Page, scheduled_time: datetime, debug: bool = Fa
                             return false;
                         }}
                     """)
-                    log.info(f"✅ Hora configurada por JavaScript: {scheduled_time.strftime('%H:%M')}")
+                    log.info(tr(f"✅ Hora configurada por JavaScript: {scheduled_time.strftime('%H:%M')}",
+                                f"✅ Time configured via JavaScript: {scheduled_time.strftime('%H:%M')}"))
                 except Exception as e:
-                    log.warning(f"No se pudo configurar la hora: {e}")
+                    log.warning(tr(f"No se pudo configurar la hora: {e}",
+                                   f"Could not configure the time: {e}"))
         
         time.sleep(2)
         
@@ -1106,25 +1182,30 @@ def set_schedule_datetime(page: Page, scheduled_time: datetime, debug: bool = Fa
             try:
                 if page.get_by_text(re.compile(indicator, re.I)).count() > 0:
                     found_indicator = True
-                    log.info(f"✅ Confirmación encontrada: '{indicator}'")
+                    log.info(tr(f"✅ Confirmación encontrada: '{indicator}'",
+                                f"✅ Confirmation found: '{indicator}'"))
                     break
             except:
                 continue
         
         if found_indicator:
-            log.info(f"✅ Programación configurada correctamente: {scheduled_time.strftime('%Y-%m-%d %H:%M')}")
+            log.info(tr(f"✅ Programación configurada correctamente: {scheduled_time.strftime('%Y-%m-%d %H:%M')}",
+                        f"✅ Schedule configured successfully: {scheduled_time.strftime('%Y-%m-%d %H:%M')}"))
         else:
-            log.info("✅ Programación configurada (verificación visual no disponible)")
+            log.info(tr("✅ Programación configurada (verificación visual no disponible)",
+                        "✅ Schedule configured (visual verification not available)"))
         
         return True
         
     except Exception as e:
-        log.error(f"Error configurando programación: {e}")
+        log.error(tr(f"Error configurando programación: {e}",
+                     f"Error configuring schedule: {e}"))
         if debug:
             try:
                 screenshot_path = LOGS_DIR / f"schedule_error_{datetime.now().strftime('%H%M%S')}.png"
                 page.screenshot(path=str(screenshot_path))
-                log.info(f"📸 Screenshot guardado: {screenshot_path}")
+                log.info(tr(f"📸 Screenshot guardado: {screenshot_path}",
+                            f"📸 Screenshot saved: {screenshot_path}"))
             except:
                 pass
         return False
@@ -1149,42 +1230,46 @@ def upload_video_with_schedule(page: Page, video: dict, video_path: Path,
 
         file_input = page.locator('input[type="file"]')
         file_input.set_input_files(str(video_path))
-        log.info("📤 Archivo seleccionado, esperando procesamiento...")
+        log.info(tr("📤 Archivo seleccionado, esperando procesamiento...",
+                    "📤 File selected, waiting for processing..."))
         time.sleep(5)
 
         page.locator("#textbox").first.wait_for(state="visible", timeout=120_000)
-        log.info("✅ Formulario de detalles cargado")
+        log.info(tr("✅ Formulario de detalles cargado", "✅ Details form loaded"))
         time.sleep(3)
 
         _fill_rich_textbox(page, 0, titulo)
         if descripcion:
             _fill_rich_textbox(page, 1, descripcion)
-        log.info(f"📝 Título: {titulo[:50]}...")
+        log.info(tr(f"📝 Título: {titulo[:50]}...", f"📝 Title: {titulo[:50]}..."))
 
         target = "VIDEO_MADE_FOR_KIDS_NOT_MFK"
         if video.get("made_for_kids"):
             target = "VIDEO_MADE_FOR_KIDS_MFK"
         page.locator(f'tp-yt-paper-radio-button[name="{target}"]').click()
-        log.info("👶 Contenido infantil: NO")
+        log.info(tr("👶 Contenido infantil: NO", "👶 Made for kids: NO"))
         time.sleep(1)
 
-        log.info("⏳ Paso 1/3: Elementos del vídeo...")
+        log.info(tr("⏳ Paso 1/3: Elementos del vídeo...",
+                    "⏳ Step 1/3: Video elements..."))
         _click_button(page, "Siguiente", "Next", timeout=30_000)
         time.sleep(3)
 
-        log.info("⏳ Paso 2/3: Comprobaciones...")
+        log.info(tr("⏳ Paso 2/3: Comprobaciones...", "⏳ Step 2/3: Checks..."))
         _click_button(page, "Siguiente", "Next", timeout=30_000)
         time.sleep(3)
 
-        log.info("⏳ Navegando a Visibilidad usando el stepper...")
+        log.info(tr("⏳ Navegando a Visibilidad usando el stepper...",
+                    "⏳ Navigating to Visibility using the stepper..."))
         
         try:
             page.locator('ytcp-stepper, .step-and-separator').first.wait_for(
                 state="visible", timeout=15_000
             )
-            log.info("✅ Stepper visible")
+            log.info(tr("✅ Stepper visible", "✅ Stepper visible"))
         except PWTimeout:
-            log.warning("⚠️ No se encontró el stepper, intentando con 'Siguiente'...")
+            log.warning(tr("⚠️ No se encontró el stepper, intentando con 'Siguiente'...",
+                           "⚠️ Stepper not found, trying 'Next'..."))
             _click_button(page, "Siguiente", "Next", timeout=30_000)
             time.sleep(3)
         
@@ -1196,7 +1281,8 @@ def upload_video_with_schedule(page: Page, video: dict, video_path: Path,
                 visibility_btn.wait_for(state="visible", timeout=5_000)
                 visibility_btn.click()
                 visibility_btn_found = True
-                log.info("✅ Click en botón 'Visibilidad' por test-id")
+                log.info(tr("✅ Click en botón 'Visibilidad' por test-id",
+                            "✅ Clicked 'Visibility' button by test-id"))
         except:
             pass
         
@@ -1208,7 +1294,8 @@ def upload_video_with_schedule(page: Page, video: dict, video_path: Path,
                     if parent_btn.count() > 0:
                         parent_btn.click()
                         visibility_btn_found = True
-                        log.info("✅ Click en botón 'Visibilidad' por título")
+                        log.info(tr("✅ Click en botón 'Visibilidad' por título",
+                                    "✅ Clicked 'Visibility' button by title"))
             except:
                 pass
         
@@ -1218,29 +1305,35 @@ def upload_video_with_schedule(page: Page, video: dict, video_path: Path,
                 if visibility_btn.count() > 0:
                     visibility_btn.click()
                     visibility_btn_found = True
-                    log.info("✅ Click en botón 'Visibilidad' por texto")
+                    log.info(tr("✅ Click en botón 'Visibilidad' por texto",
+                                "✅ Clicked 'Visibility' button by text"))
             except:
                 pass
         
         if not visibility_btn_found:
-            log.warning("⚠️ No se encontró el botón 'Visibilidad', usando 'Siguiente'...")
+            log.warning(tr("⚠️ No se encontró el botón 'Visibilidad', usando 'Siguiente'...",
+                           "⚠️ 'Visibility' button not found, using 'Next'..."))
             _click_button(page, "Siguiente", "Next", timeout=30_000)
             time.sleep(3)
         
-        log.info("⏳ Esperando que cargue la widget de visibilidad...")
+        log.info(tr("⏳ Esperando que cargue la widget de visibilidad...",
+                    "⏳ Waiting for the visibility widget to load..."))
         time.sleep(3)
         
         try:
             page.locator('#visibility-container, ytcp-video-visibility-select').first.wait_for(
                 state="visible", timeout=20_000
             )
-            log.info("✅ Widget de visibilidad cargada")
+            log.info(tr("✅ Widget de visibilidad cargada",
+                        "✅ Visibility widget loaded"))
         except PWTimeout:
-            log.warning("⚠️ No se encontró el contenedor de visibilidad")
+            log.warning(tr("⚠️ No se encontró el contenedor de visibilidad",
+                           "⚠️ Visibility container not found"))
         
         time.sleep(2)
 
-        log.info(f"📅 Configurando publicación para: {scheduled_time.strftime('%Y-%m-%d %H:%M UTC')}")
+        log.info(tr(f"📅 Configurando publicación para: {scheduled_time.strftime('%Y-%m-%d %H:%M UTC')}",
+                    f"📅 Configuring publication for: {scheduled_time.strftime('%Y-%m-%d %H:%M UTC')}"))
         
         schedule_found = False
         
@@ -1251,7 +1344,7 @@ def upload_video_with_schedule(page: Page, video: dict, video_path: Path,
                     radio.wait_for(state="visible", timeout=5_000)
                     radio.click()
                     schedule_found = True
-                    log.info(f"✅ Seleccionado: {option}")
+                    log.info(tr(f"✅ Seleccionado: {option}", f"✅ Selected: {option}"))
                     break
             except:
                 pass
@@ -1266,12 +1359,14 @@ def upload_video_with_schedule(page: Page, video: dict, video_path: Path,
                         expand_btn.click()
                         time.sleep(1)
                     schedule_found = True
-                    log.info("✅ Sección 'Programar' expandida")
+                    log.info(tr("✅ Sección 'Programar' expandida",
+                                "✅ 'Schedule' section expanded"))
             except:
                 pass
         
         if not schedule_found:
-            log.warning("⚠️ No se encontró 'Programado', intentando con 'Privado'...")
+            log.warning(tr("⚠️ No se encontró 'Programado', intentando con 'Privado'...",
+                           "⚠️ 'Schedule' not found, trying 'Private'..."))
             try:
                 page.locator('tp-yt-paper-radio-button:has-text("Privado"), tp-yt-paper-radio-button:has-text("Private")').first.click()
                 time.sleep(2)
@@ -1281,7 +1376,8 @@ def upload_video_with_schedule(page: Page, video: dict, video_path: Path,
                         if radio.count() > 0:
                             radio.click()
                             schedule_found = True
-                            log.info(f"✅ Seleccionado: {option} (después de Privado)")
+                            log.info(tr(f"✅ Seleccionado: {option} (después de Privado)",
+                                        f"✅ Selected: {option} (after Private)"))
                             break
                     except:
                         pass
@@ -1291,33 +1387,38 @@ def upload_video_with_schedule(page: Page, video: dict, video_path: Path,
         time.sleep(2)
         
         if schedule_found:
-            log.info("⏰ Configurando fecha y hora...")
+            log.info(tr("⏰ Configurando fecha y hora...",
+                        "⏰ Configuring date and time..."))
             try:
                 page.locator('ytcp-datetime-picker, ytcp-visibility-scheduler').first.wait_for(
                     state="visible", timeout=10_000
                 )
                 set_schedule_datetime(page, scheduled_time, debug)
             except Exception as e:
-                log.warning(f"⚠️ Error configurando fecha/hora: {e}")
+                log.warning(tr(f"⚠️ Error configurando fecha/hora: {e}",
+                               f"⚠️ Error configuring date/time: {e}"))
         else:
-            log.warning("⚠️ No se pudo seleccionar 'Programado', el video se publicará como 'Privado'")
+            log.warning(tr("⚠️ No se pudo seleccionar 'Programado', el video se publicará como 'Privado'",
+                           "⚠️ Could not select 'Schedule', the video will be published as 'Private'"))
             try:
                 page.locator('tp-yt-paper-radio-button:has-text("Privado"), tp-yt-paper-radio-button:has-text("Private")').first.click()
             except:
                 pass
 
-        log.info("⏳ Publicando/Programando video...")
+        log.info(tr("⏳ Publicando/Programando video...",
+                    "⏳ Publishing/Scheduling video..."))
         _click_button(page, "Siguiente", "Next", timeout=30_000)
         time.sleep(3)
 
         if schedule_found:
-            log.info("📤 Programando video...")
+            log.info(tr("📤 Programando video...", "📤 Scheduling video..."))
             try:
                 done_btn = page.locator('#done-button').first
                 if done_btn.count() > 0:
                     done_btn.wait_for(state="visible", timeout=10_000)
                     done_btn.click()
-                    log.info("✅ Click en botón 'Programar' por ID (#done-button)")
+                    log.info(tr("✅ Click en botón 'Programar' por ID (#done-button)",
+                                "✅ Clicked 'Schedule' button by ID (#done-button)"))
                 else:
                     done_btn = page.locator('ytcp-button:has-text("Programar"), ytcp-button:has-text("Schedule")').first
                     if done_btn.count() > 0:
@@ -1327,17 +1428,21 @@ def upload_video_with_schedule(page: Page, video: dict, video_path: Path,
                             inner_btn.click()
                         else:
                             done_btn.click()
-                        log.info("✅ Click en botón 'Programar' por texto")
+                        log.info(tr("✅ Click en botón 'Programar' por texto",
+                                    "✅ Clicked 'Schedule' button by text"))
                     else:
-                        raise Exception("No se encontró botón 'Programar'")
+                        raise Exception(tr("No se encontró botón 'Programar'",
+                                           "Could not find 'Schedule' button"))
             except Exception as e:
-                log.warning(f"⚠️ Error con botón 'Programar': {e}, intentando fallback...")
+                log.warning(tr(f"⚠️ Error con botón 'Programar': {e}, intentando fallback...",
+                               f"⚠️ Error with 'Schedule' button: {e}, trying fallback..."))
                 _click_button(page, "Programar", "Schedule", timeout=30_000)
         else:
-            log.info("📤 Publicando como privado...")
+            log.info(tr("📤 Publicando como privado...",
+                        "📤 Publishing as private..."))
             _click_button(page, "Publicar", "Publish", "Guardar", "Save", timeout=30_000)
 
-        log.info("⏳ Esperando confirmación...")
+        log.info(tr("⏳ Esperando confirmación...", "⏳ Waiting for confirmation..."))
         time.sleep(10)
 
         # ============================================================
@@ -1352,7 +1457,8 @@ def upload_video_with_schedule(page: Page, video: dict, video_path: Path,
                 link.wait_for(state="visible", timeout=15_000)
                 youtube_url = link.get_attribute("href")
                 if youtube_url:
-                    log.info(f"✅ URL obtenida: {youtube_url}")
+                    log.info(tr(f"✅ URL obtenida: {youtube_url}",
+                                f"✅ URL obtained: {youtube_url}"))
         except:
             pass
 
@@ -1361,7 +1467,8 @@ def upload_video_with_schedule(page: Page, video: dict, video_path: Path,
             video_id = video.get('id', '')
             if video_id:
                 youtube_url = f"https://www.youtube.com/watch?v={video_id}"
-                log.info(f"🔗 URL generada con ID: {youtube_url}")
+                log.info(tr(f"🔗 URL generada con ID: {youtube_url}",
+                            f"🔗 URL generated from ID: {youtube_url}"))
             else:
                 # Si no hay ID, intentar extraer del HTML
                 try:
@@ -1369,14 +1476,16 @@ def upload_video_with_schedule(page: Page, video: dict, video_path: Path,
                     url_match = re.search(r'https?://(?:www\.)?youtube\.com/watch\?v=[a-zA-Z0-9_-]+', page_text)
                     if url_match:
                         youtube_url = url_match.group(0)
-                        log.info(f"✅ URL obtenida por regex: {youtube_url}")
+                        log.info(tr(f"✅ URL obtenida por regex: {youtube_url}",
+                                    f"✅ URL obtained by regex: {youtube_url}"))
                 except:
                     pass
 
         # Último recurso
         if not youtube_url:
             youtube_url = f"https://www.youtube.com/watch?v=VIDEO_SUBIDO_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
-            log.warning(f"⚠️ Usando URL temporal: {youtube_url}")
+            log.warning(tr(f"⚠️ Usando URL temporal: {youtube_url}",
+                           f"⚠️ Using temporary URL: {youtube_url}"))
 
         try:
             _click_button(page, "Close", "Cerrar", timeout=10_000)
@@ -1392,7 +1501,8 @@ def upload_video_with_schedule(page: Page, video: dict, video_path: Path,
             try:
                 screenshot_path = LOGS_DIR / f"upload_error_{datetime.now().strftime('%H%M%S')}.png"
                 page.screenshot(path=str(screenshot_path))
-                log.info(f"📸 Screenshot guardado: {screenshot_path}")
+                log.info(tr(f"📸 Screenshot guardado: {screenshot_path}",
+                            f"📸 Screenshot saved: {screenshot_path}"))
             except:
                 pass
         raise UploadError(str(e)) from e
@@ -1424,25 +1534,30 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
         hoy = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
         limite = hoy + timedelta(days=horizonte_dias + 1) - timedelta(seconds=1)
         libres = scheduler.huecos_libres_hasta(limite)
-        log.info(f"🗓️ Huecos libres hasta {limite.strftime('%d/%m %H:%M')} UTC: {libres}")
+        log.info(tr(f"🗓️ Huecos libres hasta {limite.strftime('%d/%m %H:%M')} UTC: {libres}",
+                    f"🗓️ Free slots up to {limite.strftime('%d/%m %H:%M')} UTC: {libres}"))
         max_uploads = libres if max_uploads is None else min(max_uploads, libres)
     if max_subidas_24h is not None:
         hechas = scheduler.subidas_ultimas_24h()
         restantes = max(0, max_subidas_24h - hechas)
-        log.info(f"📈 Subidas en las últimas 24 h: {hechas}/{max_subidas_24h}")
+        log.info(tr(f"📈 Subidas en las últimas 24 h: {hechas}/{max_subidas_24h}",
+                    f"📈 Uploads in the last 24 h: {hechas}/{max_subidas_24h}"))
         max_uploads = restantes if max_uploads is None else min(max_uploads, restantes)
     if max_subidas_semana is not None:
         hechas_semana = scheduler.subidas_ultimos_7_dias()
         restantes_semana = max(0, max_subidas_semana - hechas_semana)
-        log.info(f"📈 Subidas en los últimos 7 días: {hechas_semana}/{max_subidas_semana}")
+        log.info(tr(f"📈 Subidas en los últimos 7 días: {hechas_semana}/{max_subidas_semana}",
+                    f"📈 Uploads in the last 7 days: {hechas_semana}/{max_subidas_semana}"))
         max_uploads = restantes_semana if max_uploads is None else min(max_uploads, restantes_semana)
     if max_uploads is not None and max_uploads <= 0:
-        log.info("✅ Programación cubierta (o tope de subidas alcanzado): nada que subir ahora")
+        log.info(tr("✅ Programación cubierta (o tope de subidas alcanzado): nada que subir ahora",
+                    "✅ Schedule covered (or upload limit reached): nothing to upload now"))
         return 0, 0
 
     cola = cargar_cola()
     if not cola:
-        log.info("No hay archivos JSON para procesar.")
+        log.info(tr("No hay archivos JSON para procesar.",
+                    "No JSON files to process."))
         return 0, 0
 
     videos_candidatos = []
@@ -1468,42 +1583,51 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
                     'video_id': video.get("id", json_path.stem)
                 })
         except Exception as e:
-            log.error(f"Error cargando {json_path}: {e}")
-            notificar_error_general(str(e), f"Cargando JSON: {json_path.name}")
+            log.error(tr(f"Error cargando {json_path}: {e}",
+                         f"Error loading {json_path}: {e}"))
+            notificar_error_general(str(e), tr(f"Cargando JSON: {json_path.name}",
+                                               f"Loading JSON: {json_path.name}"))
     
     if not videos_candidatos:
-        log.info("No se encontraron videos en los archivos JSON")
+        log.info(tr("No se encontraron videos en los archivos JSON",
+                    "No videos were found in the JSON files"))
         json_str = ", ".join(json_procesados[:3])
         if len(json_procesados) > 3:
-            json_str += f" y {len(json_procesados)-3} más"
+            json_str += tr(f" y {len(json_procesados)-3} más",
+                           f" and {len(json_procesados)-3} more")
         notificar_sin_videos(json_str)
         # Enviar errores acumulados y salir
         enviar_todos_los_errores()
         return 0, 0
     
     # Todo vídeo aprobado entra en la cola de subida.
-    log.info(f"📹 Videos encontrados: {len(videos_candidatos)}")
+    log.info(tr(f"📹 Videos encontrados: {len(videos_candidatos)}",
+                f"📹 Videos found: {len(videos_candidatos)}"))
     
     videos_a_subir = []
     for item in videos_candidatos:
         video = item['video']
-        video_id = video.get('id', 'desconocido')
+        video_id = video.get('id', tr('desconocido', 'unknown'))
         titulo = obtener_titulo_video(video)
         
         if not video_esta_aprobado(video):
-            log.debug(f"⏭️ '{titulo}' - status no es 'approved'")
+            log.debug(tr(f"⏭️ '{titulo}' - status no es 'approved'",
+                         f"⏭️ '{titulo}' - status is not 'approved'"))
             continue
         
         if not video_esta_descargado(video, item['json_path']):
-            log.debug(f"⏭️ '{titulo}' - no está descargado")
+            log.debug(tr(f"⏭️ '{titulo}' - no está descargado",
+                         f"⏭️ '{titulo}' - not downloaded"))
             continue
         
         if video_ya_subido(video):
-            log.debug(f"⏭️ '{titulo}' - ya está subido")
+            log.debug(tr(f"⏭️ '{titulo}' - ya está subido",
+                         f"⏭️ '{titulo}' - already uploaded"))
             continue
         
         if not scheduler.can_schedule(video_id):
-            log.warning(f"⏭️ '{titulo}' - no se puede programar (ventana llena)")
+            log.warning(tr(f"⏭️ '{titulo}' - no se puede programar (ventana llena)",
+                           f"⏭️ '{titulo}' - cannot schedule (window full)"))
             notificar_no_hay_espacio()
             continue
 
@@ -1512,29 +1636,35 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
         # noche tras noche.
         video_path = localizar_mp4(video, item['json_path'])
         if video_path is None:
-            log.warning(f"⏭️ '{titulo}' (ID: {video_id}) - marcado como descargado pero sin MP4; "
-                        f"se marca para que Downloader.py lo vuelva a bajar")
+            log.warning(tr(f"⏭️ '{titulo}' (ID: {video_id}) - marcado como descargado pero sin MP4; "
+                           f"se marca para que Downloader.py lo vuelva a bajar",
+                           f"⏭️ '{titulo}' (ID: {video_id}) - marked as downloaded but no MP4; "
+                           f"marked so Downloader.py downloads it again"))
             video["downloaded"] = False
             try:
                 guardar_video_actualizado(item['json_path'], item['data'], video)
             except Exception as e:
-                log.error(f"No se pudo guardar {item['json_path'].name}: {e}")
+                log.error(tr(f"No se pudo guardar {item['json_path'].name}: {e}",
+                             f"Could not save {item['json_path'].name}: {e}"))
             continue
 
         item['video_path'] = video_path
         videos_a_subir.append(item)
 
     if max_uploads is not None and len(videos_a_subir) > max_uploads:
-        log.info(f"✂️ Límite de subidas por ejecución: {max_uploads} (había {len(videos_a_subir)} disponibles)")
+        log.info(tr(f"✂️ Límite de subidas por ejecución: {max_uploads} (había {len(videos_a_subir)} disponibles)",
+                    f"✂️ Upload limit per run: {max_uploads} ({len(videos_a_subir)} were available)"))
         videos_a_subir = videos_a_subir[:max_uploads]
 
     if not videos_a_subir:
-        log.info("No hay videos aprobados disponibles para subir")
+        log.info(tr("No hay videos aprobados disponibles para subir",
+                    "No approved videos available to upload"))
         # Enviar errores acumulados y salir
         enviar_todos_los_errores()
         return 0, 0
     
-    log.info(f"📤 Videos a subir: {len(videos_a_subir)}")
+    log.info(tr(f"📤 Videos a subir: {len(videos_a_subir)}",
+                f"📤 Videos to upload: {len(videos_a_subir)}"))
     
     subidos = fallidos = 0
     espacio_liberado = 0.0
@@ -1543,8 +1673,10 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
         browser, context = launch_context(p, headless=headless)
 
         if not check_session(context):
-            log.error("No hay sesión activa (o las cookies caducaron). Ejecuta: python subir_youtube.py --login")
-            notificar_error_critico("Sesión caducada - Ejecuta python subir_youtube.py --login")
+            log.error(tr("No hay sesión activa (o las cookies caducaron). Ejecuta: python subir_youtube.py --login",
+                         "No active session (or cookies expired). Run: python subir_youtube.py --login"))
+            notificar_error_critico(tr("Sesión caducada - Ejecuta python subir_youtube.py --login",
+                                       "Session expired - Run python subir_youtube.py --login"))
             browser.close()
             # Enviar errores acumulados y salir
             enviar_todos_los_errores()
@@ -1556,7 +1688,7 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
             json_path = item['json_path']
             data = item['data']
             video = item['video']
-            video_id = video.get('id', 'desconocido')
+            video_id = video.get('id', tr('desconocido', 'unknown'))
             video_title = obtener_titulo_video(video)
             
             video_path = item['video_path']
@@ -1564,21 +1696,26 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
             if not video_path.exists():
                 # p.ej. dos vídeos con el mismo título comparten nombre de
                 # archivo y el otro ya se subió (y se borró) en esta ejecución
-                log.warning(f"No se encontró archivo MP4 para '{video_title}' (ID: {video_id})")
+                log.warning(tr(f"No se encontró archivo MP4 para '{video_title}' (ID: {video_id})",
+                               f"No MP4 file found for '{video_title}' (ID: {video_id})"))
                 video["downloaded"] = False
                 try:
                     guardar_video_actualizado(json_path, data, video)
                 except Exception as e:
-                    log.error(f"No se pudo guardar {json_path.name}: {e}")
+                    log.error(tr(f"No se pudo guardar {json_path.name}: {e}",
+                                 f"Could not save {json_path.name}: {e}"))
                 fallidos += 1
-                notificar_error(video_title, "Archivo MP4 no encontrado")
+                notificar_error(video_title, tr("Archivo MP4 no encontrado",
+                                                "MP4 file not found"))
                 continue
-            log.info(f"✅ Archivo: {video_path.name}")
+            log.info(tr(f"✅ Archivo: {video_path.name}",
+                        f"✅ File: {video_path.name}"))
 
             try:
                 scheduled_time = scheduler.get_next_available_slot()
                 
-                log.info(f"⬆️ Subiendo y programando: '{video_title}' → {scheduled_time.strftime('%Y-%m-%d %H:%M UTC')}")
+                log.info(tr(f"⬆️ Subiendo y programando: '{video_title}' → {scheduled_time.strftime('%Y-%m-%d %H:%M UTC')}",
+                            f"⬆️ Uploading and scheduling: '{video_title}' → {scheduled_time.strftime('%Y-%m-%d %H:%M UTC')}"))
                 
                 youtube_url = upload_video_with_schedule(
                     page, video, video_path, scheduled_time, debug
@@ -1600,7 +1737,8 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
                 )
                 
                 subidos += 1
-                log.info(f"✅ Subido y programado: '{video_title}' → {scheduled_time.strftime('%Y-%m-%d %H:%M UTC')}")
+                log.info(tr(f"✅ Subido y programado: '{video_title}' → {scheduled_time.strftime('%Y-%m-%d %H:%M UTC')}",
+                            f"✅ Uploaded and scheduled: '{video_title}' → {scheduled_time.strftime('%Y-%m-%d %H:%M UTC')}"))
                 
                 # 🗑️ ELIMINAR EL ARCHIVO MP4
                 try:
@@ -1608,25 +1746,31 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
                         tamanio_mb = video_path.stat().st_size / 1024 / 1024
                         espacio_liberado += tamanio_mb
                         video_path.unlink()
-                        log.info(f"🗑️ Archivo eliminado: {video_path.name} ({tamanio_mb:.2f} MB liberados)")
+                        log.info(tr(f"🗑️ Archivo eliminado: {video_path.name} ({tamanio_mb:.2f} MB liberados)",
+                                    f"🗑️ File deleted: {video_path.name} ({tamanio_mb:.2f} MB freed)"))
                     else:
-                        log.warning(f"⚠️ No se pudo eliminar - archivo no existe: {video_path}")
+                        log.warning(tr(f"⚠️ No se pudo eliminar - archivo no existe: {video_path}",
+                                       f"⚠️ Could not delete - file does not exist: {video_path}"))
                 except Exception as e:
-                    log.warning(f"⚠️ Error al eliminar archivo {video_path}: {e}")
+                    log.warning(tr(f"⚠️ Error al eliminar archivo {video_path}: {e}",
+                                   f"⚠️ Error deleting file {video_path}: {e}"))
                 
                 # Eliminar carpeta si está vacía
                 try:
                     if carpeta_videos.exists() and not any(carpeta_videos.iterdir()):
                         carpeta_videos.rmdir()
-                        log.info(f"🗑️ Carpeta vacía eliminada: {carpeta_videos}")
+                        log.info(tr(f"🗑️ Carpeta vacía eliminada: {carpeta_videos}",
+                                    f"🗑️ Empty folder removed: {carpeta_videos}"))
                 except Exception as e:
-                    log.warning(f"⚠️ No se pudo eliminar carpeta {carpeta_videos}: {e}")
+                    log.warning(tr(f"⚠️ No se pudo eliminar carpeta {carpeta_videos}: {e}",
+                                   f"⚠️ Could not remove folder {carpeta_videos}: {e}"))
                 
                 log.info(scheduler.get_schedule_summary())
                 time.sleep(5)
 
             except Exception as e:
-                log.exception(f"❌ Error subiendo '{video_title}': {e}")
+                log.exception(tr(f"❌ Error subiendo '{video_title}': {e}",
+                                 f"❌ Error uploading '{video_title}': {e}"))
                 fallidos += 1
                 
                 notificar_error(video_title, str(e)[:100])
@@ -1639,8 +1783,10 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
                 try:
                     guardar_video_actualizado(json_path, data, video)
                 except Exception as e2:
-                    log.error(f"No se pudo guardar el estado de fallo de '{video_title}': {e2}")
-                    notificar_error_general(str(e2), f"Guardando estado tras fallo: {video_title}")
+                    log.error(tr(f"No se pudo guardar el estado de fallo de '{video_title}': {e2}",
+                                 f"Could not save failure status for '{video_title}': {e2}"))
+                    notificar_error_general(str(e2), tr(f"Guardando estado tras fallo: {video_title}",
+                                                        f"Saving status after failure: {video_title}"))
 
         save_cookies(context)
         browser.close()
@@ -1650,21 +1796,24 @@ def procesar_cola(headless: bool, debug: bool, max_intentos: int, max_uploads: O
 
         # Resumen final
         log.info("\n" + "=" * 50)
-        log.info("RESUMEN FINAL DE PROGRAMACIÓN")
+        log.info(tr("RESUMEN FINAL DE PROGRAMACIÓN", "FINAL SCHEDULING SUMMARY"))
         log.info("=" * 50)
         log.info(scheduler.get_schedule_summary())
-        log.info(f"✅ Subidos: {subidos}")
-        log.info(f"❌ Fallidos: {fallidos}")
-        log.info(f"🗑️ Espacio liberado: {espacio_liberado:.2f} MB")
+        log.info(tr(f"✅ Subidos: {subidos}", f"✅ Uploaded: {subidos}"))
+        log.info(tr(f"❌ Fallidos: {fallidos}", f"❌ Failed: {fallidos}"))
+        log.info(tr(f"🗑️ Espacio liberado: {espacio_liberado:.2f} MB",
+                    f"🗑️ Space freed: {espacio_liberado:.2f} MB"))
         
         scheduled = scheduler.get_scheduled_videos()
         if scheduled:
-            log.info("\n📅 PRÓXIMOS VIDEOS PROGRAMADOS:")
+            log.info(tr("\n📅 PRÓXIMOS VIDEOS PROGRAMADOS:",
+                        "\n📅 UPCOMING SCHEDULED VIDEOS:"))
             for i, entry in enumerate(scheduled[-10:], 1):
                 time_str = datetime.fromisoformat(entry['scheduled_time']).strftime('%d/%m %H:%M')
                 log.info(f"  {i}. {entry['video_title'][:40]} → {time_str}")
             if len(scheduled) > 10:
-                log.info(f"  ... y {len(scheduled) - 10} más")
+                log.info(tr(f"  ... y {len(scheduled) - 10} más",
+                            f"  ... and {len(scheduled) - 10} more"))
         
         # Enviar todos los errores acumulados al final
         enviar_todos_los_errores()
@@ -1680,7 +1829,8 @@ def show_schedule_status():
     scheduler = UploadScheduler(SCHEDULE_FILE)
     
     print("\n" + "═" * 70)
-    print("  📅 ESTADO DE PROGRAMACIÓN DE SUBIDAS")
+    print(tr("  📅 ESTADO DE PROGRAMACIÓN DE SUBIDAS",
+             "  📅 UPLOAD SCHEDULE STATUS"))
     print("═" * 70)
     
     scheduled = scheduler.get_scheduled_videos()
@@ -1690,13 +1840,17 @@ def show_schedule_status():
         first = datetime.fromisoformat(scheduled[0]['scheduled_time'])
         last = datetime.fromisoformat(scheduled[-1]['scheduled_time'])
         
-        print(f"\n  📊 Total programados: {total}")
-        print(f"  📅 Primero: {first.strftime('%d/%m/%Y %H:%M')}")
-        print(f"  📅 Último: {last.strftime('%d/%m/%Y %H:%M')}")
+        print(tr(f"\n  📊 Total programados: {total}",
+                 f"\n  📊 Total scheduled: {total}"))
+        print(tr(f"  📅 Primero: {first.strftime('%d/%m/%Y %H:%M')}",
+                 f"  📅 First: {first.strftime('%d/%m/%Y %H:%M')}"))
+        print(tr(f"  📅 Último: {last.strftime('%d/%m/%Y %H:%M')}",
+                 f"  📅 Last: {last.strftime('%d/%m/%Y %H:%M')}"))
         
-        print("\n  📋 PRÓXIMOS 5 VIDEOS:")
+        print(tr("\n  📋 PRÓXIMOS 5 VIDEOS:", "\n  📋 NEXT 5 VIDEOS:"))
         print("  " + "-" * 66)
-        print(f"  {'#':<3} {'Título':<35} {'Fecha/Hora':<20}")
+        print(tr(f"  {'#':<3} {'Título':<35} {'Fecha/Hora':<20}",
+                 f"  {'#':<3} {'Title':<35} {'Date/Time':<20}"))
         print("  " + "-" * 66)
         
         for i, entry in enumerate(scheduled[:5], 1):
@@ -1705,20 +1859,25 @@ def show_schedule_status():
             print(f"  {i:<3} {title:<35} {time_str:<20}")
         
         if len(scheduled) > 5:
-            print(f"\n  ... y {len(scheduled) - 5} más")
+            print(tr(f"\n  ... y {len(scheduled) - 5} más",
+                     f"\n  ... and {len(scheduled) - 5} more"))
         
         next_slot = scheduler.get_next_available_slot()
-        print(f"\n  🎯 Próximo slot disponible: {next_slot.strftime('%d/%m/%Y %H:%M')}")
+        print(tr(f"\n  🎯 Próximo slot disponible: {next_slot.strftime('%d/%m/%Y %H:%M')}",
+                 f"\n  🎯 Next available slot: {next_slot.strftime('%d/%m/%Y %H:%M')}"))
         
     else:
-        print("\n  No hay videos programados actualmente.")
+        print(tr("\n  No hay videos programados actualmente.",
+                 "\n  No videos scheduled currently."))
         next_slot = scheduler.get_next_available_slot()
-        print(f"\n  🎯 Primer slot disponible: {next_slot.strftime('%d/%m/%Y %H:%M')}")
+        print(tr(f"\n  🎯 Primer slot disponible: {next_slot.strftime('%d/%m/%Y %H:%M')}",
+                 f"\n  🎯 First available slot: {next_slot.strftime('%d/%m/%Y %H:%M')}"))
     
     remaining = scheduler.get_window_remaining()
     days = remaining // 24
     hours = remaining % 24
-    print(f"\n  📊 Espacio disponible: {days} días y {hours} horas")
+    print(tr(f"\n  📊 Espacio disponible: {days} días y {hours} horas",
+             f"\n  📊 Available space: {days} days and {hours} hours"))
     print("═" * 70 + "\n")
 
 
@@ -1728,30 +1887,49 @@ def show_schedule_status():
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Sube a YouTube los vídeos encontrados en Videos/",
+        description=tr("Sube a YouTube los vídeos encontrados en Videos/",
+                      "Upload the videos found in Videos/ to YouTube"),
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
+        epilog=tr("""
 Ejemplos:
   python subir_youtube.py --login             # login con Chrome real
   python subir_youtube.py --headed            # fase de pruebas, con ventana
   python subir_youtube.py                     # producción, headless
   python subir_youtube.py --status            # ver estado de programación
   python subir_youtube.py --debug --headed    # depurar paso a paso
-        """,
+        """, """
+Examples:
+  python subir_youtube.py --login             # log in with real Chrome
+  python subir_youtube.py --headed            # testing phase, with a window
+  python subir_youtube.py                     # production, headless
+  python subir_youtube.py --status            # show scheduling status
+  python subir_youtube.py --debug --headed    # debug step by step
+        """),
     )
-    parser.add_argument("--login", action="store_true", help="Iniciar sesión con Chrome real")
-    parser.add_argument("--headed", action="store_true", help="Mostrar el navegador")
-    parser.add_argument("--debug", action="store_true", help="Pausar el inspector si algo falla")
-    parser.add_argument("--status", action="store_true", help="Mostrar estado de la programación")
-    parser.add_argument("--max-intentos", type=int, default=_cfg_uploader_int("max_intentos", 3))
+    parser.add_argument("--login", action="store_true",
+                        help=tr("Iniciar sesión con Chrome real", "Log in with real Chrome"))
+    parser.add_argument("--headed", action="store_true",
+                        help=tr("Mostrar el navegador", "Show the browser"))
+    parser.add_argument("--debug", action="store_true",
+                        help=tr("Pausar el inspector si algo falla",
+                                "Pause the inspector if something fails"))
+    parser.add_argument("--status", action="store_true",
+                        help=tr("Mostrar estado de la programación",
+                                "Show scheduling status"))
+    parser.add_argument("--max-intentos", type=int, default=_cfg_uploader_int("max_intentos", 3),
+                        help=tr("Intentos por vídeo", "Retries per video"))
     parser.add_argument("--max-uploads", type=int, default=_cfg_uploader_int("max_uploads_por_ejecucion", 1),
-                        help="Máximo de vídeos a intentar subir en esta ejecución")
+                        help=tr("Máximo de vídeos a intentar subir en esta ejecución",
+                                "Maximum videos to try uploading in this run"))
     parser.add_argument("--horizonte-dias", type=int, default=_cfg_uploader_int("horizonte_dias", 1),
-                        help="Solo rellenar huecos libres hasta el final del día de hoy + N (0 = solo hoy)")
+                        help=tr("Solo rellenar huecos libres hasta el final del día de hoy + N (0 = solo hoy)",
+                                "Only fill free slots until the end of today + N days (0 = today only)"))
     parser.add_argument("--max-subidas-24h", type=int, default=_cfg_uploader_int("max_subidas_24h", 1),
-                        help="Tope de vídeos subidos a YouTube en cualquier ventana de 24 horas")
+                        help=tr("Tope de vídeos subidos a YouTube en cualquier ventana de 24 horas",
+                                "Cap on videos uploaded to YouTube in any 24-hour window"))
     parser.add_argument("--max-subidas-semana", type=int, default=_cfg_uploader_int("videos_por_semana", 7),
-                        help="Tope de vídeos subidos a YouTube en los últimos 7 días (ventana móvil)")
+                        help=tr("Tope de vídeos subidos a YouTube en los últimos 7 días (ventana móvil)",
+                                "Cap on videos uploaded to YouTube in the last 7 days (rolling window)"))
     args = parser.parse_args()
 
     if args.login:
@@ -1772,7 +1950,8 @@ Ejemplos:
     )
 
     print("\n" + "═" * 50)
-    print(f"  RESUMEN — Subidos: {subidos}   Fallidos: {fallidos}")
+    print(tr(f"  RESUMEN — Subidos: {subidos}   Fallidos: {fallidos}",
+             f"  SUMMARY — Uploaded: {subidos}   Failed: {fallidos}"))
     print("═" * 50 + "\n")
 
 

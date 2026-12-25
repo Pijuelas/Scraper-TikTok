@@ -22,6 +22,8 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from i18n import idioma_actual, tr
+
 try:
     sys.stdout.reconfigure(line_buffering=True)
 except Exception:
@@ -34,10 +36,30 @@ TELEGRAM_FILE = CRED_DIR / "telegram_config.json"
 YOUTUBE_COOKIES = CRED_DIR / "youtube_cookies.json"
 TIKTOK_COOKIES = CRED_DIR / "tiktok_cookies.json"
 
+_DOC_EN = """Initial configuration for Scraper-TikTok.
+
+Interactive wizard that walks through all system parameters in order and
+saves them to Data/Parametros/config.json. It then runs the TikTok and
+YouTube login automatically (Scraper.py --login and subir_youtube.py --login)
+to create, extract and save the cookies in Credenciales/.
+
+Usage:
+  ./setup            interactive wizard
+  ./setup --show     show the current configuration as JSON
+  ./setup --relogin  repeat the TikTok and YouTube login at the end
+  ./setup --help     show this help
+"""
+
+
+def _ayuda() -> str:
+    return __doc__ if idioma_actual() == "es" else _DOC_EN
+
+
 try:
     from config_runtime import cargar_config
 except ImportError:
-    print("ERROR: falta config_runtime.py en la carpeta del proyecto.")
+    print(tr("ERROR: falta config_runtime.py en la carpeta del proyecto.",
+             "ERROR: config_runtime.py is missing from the project folder."))
     sys.exit(1)
 
 YOUTUBE_SESSION_COOKIES = {
@@ -57,7 +79,8 @@ def _leer(pregunta: str, defecto: str = "") -> str:
     try:
         return input(f"{pregunta}{sufijo}: ").strip()
     except EOFError:
-        print("\nEntrada terminada; configuración cancelada sin cambios.")
+        print(tr("\nEntrada terminada; configuración cancelada sin cambios.",
+                 "\nInput ended; configuration cancelled with no changes."))
         raise SystemExit(1)
 
 
@@ -70,26 +93,28 @@ def ask_int(titulo: str, ayuda: str, actual: int, minimo: int, maximo: int) -> i
     print(f"\n{titulo}")
     print(f"  {ayuda}")
     while True:
-        raw = ask_valor("Valor", actual)
+        raw = ask_valor(tr("Valor", "Value"), actual)
         try:
             valor = int(raw)
         except ValueError:
-            print(f"  Debe ser un número entero entre {minimo} y {maximo}.")
+            print(tr(f"  Debe ser un número entero entre {minimo} y {maximo}.",
+                     f"  It must be an integer between {minimo} and {maximo}."))
             continue
         if minimo <= valor <= maximo:
             return valor
-        print(f"  Debe estar entre {minimo} y {maximo}.")
+        print(tr(f"  Debe estar entre {minimo} y {maximo}.",
+                 f"  It must be between {minimo} and {maximo}."))
 
 
 def ask_bool(pregunta: str, defecto: bool = False) -> bool:
-    marca = "S" if defecto else "N"
+    marca = (tr("S", "Y") if defecto else tr("N", "N"))
     while True:
         raw = ask_valor(pregunta, marca).lower()
         if raw in ("s", "si", "sí", "y", "yes"):
             return True
         if raw in ("n", "no"):
             return False
-        print("  Responde 's' o 'n'.")
+        print(tr("  Responde 's' o 'n'.", "  Answer 'y' or 'n'."))
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -118,7 +143,8 @@ def sesion_tiktok_activa(py: str) -> bool:
     try:
         r = subprocess.run([py, "Scraper.py", "--check-login"],
                            cwd=str(BASE_DIR), text=True, capture_output=True)
-        return r.returncode == 0 and "✓ Activa" in (r.stdout + r.stderr)
+        salida = r.stdout + r.stderr
+        return r.returncode == 0 and ("✓ Activa" in salida or "✓ Active" in salida)
     except Exception:
         return False
 
@@ -144,49 +170,62 @@ def cookies_youtube_validas() -> bool:
 
 def ejecutar_login(py: str, forzar: bool = False) -> bool:
     print("\n" + "═" * 66)
-    print("  Inicio de sesión en TikTok y YouTube")
+    print(tr("  Inicio de sesión en TikTok y YouTube", "  TikTok and YouTube sign-in"))
     print("═" * 66)
-    print("  Se abrirá el navegador para cada servicio:")
-    print("  · Con pantalla: inicia sesión y pulsa Enter en esta terminal.")
-    print("  · Servidor sin pantalla: se mostrará una dirección web local para")
-    print("    iniciar sesión desde tu móvil u ordenador; al terminar pulsa")
-    print("    «✓ He terminado» en esa página.")
-    print("  Las cookies se extraen, ordenan y guardan automáticamente.")
+    print(tr("  Se abrirá el navegador para cada servicio:",
+             "  The browser will open for each service:"))
+    print(tr("  · Con pantalla: inicia sesión y pulsa Enter en esta terminal.",
+             "  · With a display: sign in and press Enter in this terminal."))
+    print(tr("  · Servidor sin pantalla: se mostrará una dirección web local para",
+             "  · Headless server: a local web address will be shown so you can"))
+    print(tr("    iniciar sesión desde tu móvil u ordenador; al terminar pulsa",
+             "    sign in from your phone or computer; when finished press"))
+    print(tr("    «✓ He terminado» en esa página.",
+             "    «✓ Done» on that page."))
+    print(tr("  Las cookies se extraen, ordenan y guardan automáticamente.",
+             "  Cookies are extracted, sorted and saved automatically."))
 
     necesita_tiktok = forzar or not sesion_tiktok_activa(py)
     necesita_youtube = forzar or not cookies_youtube_validas()
 
     if not necesita_tiktok and not necesita_youtube:
-        print("\n  ✓ Las sesiones de TikTok y YouTube ya están guardadas.")
+        print(tr("\n  ✓ Las sesiones de TikTok y YouTube ya están guardadas.",
+                 "\n  ✓ TikTok and YouTube sessions are already saved."))
         return True
 
     todo_ok = True
 
     if necesita_tiktok:
-        print("\n── Login de TikTok ──")
+        print(tr("\n── Login de TikTok ──", "\n── TikTok login ──"))
         rc = subprocess.run([py, "Scraper.py", "--login"], cwd=str(BASE_DIR)).returncode
         if rc != 0 or not sesion_tiktok_activa(py):
-            print("\n  ⚠ No se detectó una sesión activa de TikTok.")
-            print("    Repite el login con: ./setup --relogin")
+            print(tr("\n  ⚠ No se detectó una sesión activa de TikTok.",
+                     "\n  ⚠ No active TikTok session detected."))
+            print(tr("    Repite el login con: ./setup --relogin",
+                     "    Repeat the login with: ./setup --relogin"))
             todo_ok = False
         else:
-            print("  ✓ Sesión de TikTok guardada.")
+            print(tr("  ✓ Sesión de TikTok guardada.", "  ✓ TikTok session saved."))
     else:
-        print("\n── TikTok: sesión ya activa, no hace falta login ──")
+        print(tr("\n── TikTok: sesión ya activa, no hace falta login ──",
+                 "\n── TikTok: session already active, no login needed ──"))
 
     if necesita_youtube:
-        print("\n── Login de YouTube ──")
+        print(tr("\n── Login de YouTube ──", "\n── YouTube login ──"))
         rc = subprocess.run([py, "subir_youtube.py", "--login"], cwd=str(BASE_DIR)).returncode
         if rc != 0 or not cookies_youtube_validas():
-            print("\n  ⚠ No se detectaron cookies de sesión de YouTube.")
-            print("    Repite el login con: ./setup --relogin")
+            print(tr("\n  ⚠ No se detectaron cookies de sesión de YouTube.",
+                     "\n  ⚠ No YouTube session cookies detected."))
+            print(tr("    Repite el login con: ./setup --relogin",
+                     "    Repeat the login with: ./setup --relogin"))
             todo_ok = False
         else:
-            print("  ✓ Sesión de YouTube guardada.")
+            print(tr("  ✓ Sesión de YouTube guardada.", "  ✓ YouTube session saved."))
     else:
-        print("\n── YouTube: cookies ya guardadas, no hace falta login ──")
+        print(tr("\n── YouTube: cookies ya guardadas, no hace falta login ──",
+                 "\n── YouTube: cookies already saved, no login needed ──"))
 
-    print("\n── Estado de las sesiones ──")
+    print(tr("\n── Estado de las sesiones ──", "\n── Session status ──"))
     subprocess.run([py, "Scraper.py", "--check-login"], cwd=str(BASE_DIR))
     subprocess.run([py, "subir_youtube.py", "--status"], cwd=str(BASE_DIR))
     return todo_ok
@@ -201,12 +240,14 @@ LIMITES_CANAL_NUEVO = {
     "max_uploads_por_ejecucion": 1,
     "max_subidas_24h": 1,
 }
-ETIQUETAS_LIMITE = {
-    "videos_por_semana": "Vídeos por semana",
-    "slots_por_dia": "Subidas por día",
-    "max_uploads_por_ejecucion": "Máximo por ejecución",
-    "max_subidas_24h": "Máximo en 24 h",
-}
+def _etiqueta_limite(clave: str) -> str:
+    etiquetas = {
+        "videos_por_semana": tr("Vídeos por semana", "Videos per week"),
+        "slots_por_dia": tr("Subidas por día", "Uploads per day"),
+        "max_uploads_por_ejecucion": tr("Máximo por ejecución", "Maximum per run"),
+        "max_subidas_24h": tr("Máximo en 24 h", "Maximum in 24 h"),
+    }
+    return etiquetas.get(clave, clave)
 
 
 def _desfase_local() -> tuple[timedelta, str]:
@@ -228,17 +269,26 @@ def _avisar_limites_canal_nuevo(valores: dict) -> None:
                  if valores.get(k, 0) > maximo]
     if not superados:
         return
-    print("\n  ⚠ Aviso para canales de YouTube nuevos:")
-    print("    Se recomienda empezar con 1 subida al día (7/semana), 1 por")
-    print("    ejecución y 1 en cualquier ventana de 24 h.")
-    print("    YouTube no publica un límite fijo y los canales nuevos tienen")
-    print("    menos margen: superar lo recomendado puede provocar límites")
-    print("    diarios, revisión o sanciones. Si el canal es nuevo, baja estos")
-    print("    valores con ./setup:")
+    print(tr("\n  ⚠ Aviso para canales de YouTube nuevos:",
+             "\n  ⚠ Notice for new YouTube channels:"))
+    print(tr("    Se recomienda empezar con 1 subida al día (7/semana), 1 por",
+             "    It is recommended to start with 1 upload per day (7/week), 1 per"))
+    print(tr("    ejecución y 1 en cualquier ventana de 24 h.",
+             "    run and 1 in any 24-hour window."))
+    print(tr("    YouTube no publica un límite fijo y los canales nuevos tienen",
+             "    YouTube does not publish a fixed limit and new channels have"))
+    print(tr("    menos margen: superar lo recomendado puede provocar límites",
+             "    less headroom: exceeding these recommendations may cause daily"))
+    print(tr("    diarios, revisión o sanciones. Si el canal es nuevo, baja estos",
+             "    limits, review or penalties. If the channel is new, lower these"))
+    print(tr("    valores con ./setup:",
+             "    values with ./setup:"))
     for clave in superados:
-        etiqueta = ETIQUETAS_LIMITE.get(clave, clave)
-        print(f"      · {etiqueta}: {valores.get(clave)} "
-              f"(recomendado ≤ {LIMITES_CANAL_NUEVO[clave]})")
+        etiqueta = _etiqueta_limite(clave)
+        print(tr(f"      · {etiqueta}: {valores.get(clave)} "
+                 f"(recomendado ≤ {LIMITES_CANAL_NUEVO[clave]})",
+                 f"      · {etiqueta}: {valores.get(clave)} "
+                 f"(recommended ≤ {LIMITES_CANAL_NUEVO[clave]})"))
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -250,112 +300,149 @@ def ejecutar_setup(forzar_login: bool = False) -> int:
     nuevos = json.loads(json.dumps(cfg))
 
     print("═" * 66)
-    print("  Configuración inicial — Scraper-TikTok")
+    print(tr("  Configuración inicial — Scraper-TikTok", "  Initial setup — Scraper-TikTok"))
     print("═" * 66)
-    print("Pulsa Enter para aceptar el valor que aparece entre corchetes.")
-    print("Al guardar se iniciará sesión en TikTok y YouTube automáticamente.\n")
+    print(tr("Pulsa Enter para aceptar el valor que aparece entre corchetes.",
+             "Press Enter to accept the value shown in brackets."))
+    print(tr("Al guardar se iniciará sesión en TikTok y YouTube automáticamente.\n",
+             "After saving, you will sign in to TikTok and YouTube automatically.\n"))
 
     # ── 1. Búsqueda en TikTok ────────────────────────────────────────────────
-    print("── 1/5 · Búsqueda en TikTok ──────────────────────────────────────")
+    print(tr("── 1/5 · Búsqueda en TikTok ──────────────────────────────────────",
+             "── 1/5 · TikTok search ──────────────────────────────────────────"))
     print("\nKeywords")
-    print("  Temas o palabras clave a buscar en TikTok, separados por comas.")
-    print("  Escribe los que te interesen (sin valores de ejemplo predefinidos).")
+    print(tr("  Temas o palabras clave a buscar en TikTok, separados por comas.",
+             "  Topics or keywords to search on TikTok, separated by commas."))
+    print(tr("  Escribe los que te interesen (sin valores de ejemplo predefinidos).",
+             "  Enter the ones you are interested in (no preset example values)."))
     while True:
         raw = ask_valor("Keywords", ", ".join(cfg["scraper"]["keywords"]))
         kws = [k.strip().strip('"').strip("'") for k in re.split(r"[,;]", raw) if k.strip()]
         invalidas = [k for k in kws if "/" in k or "\\" in k or k in (".", "..")]
         if not kws:
-            print("  Indica al menos una keyword.")
+            print(tr("  Indica al menos una keyword.",
+                     "  Enter at least one keyword."))
         elif invalidas:
-            print(f"  No pueden llevar / ni \\: {', '.join(invalidas)}")
+            print(tr(f"  No pueden llevar / ni \\: {', '.join(invalidas)}",
+                     f"  They cannot contain / or \\: {', '.join(invalidas)}"))
         else:
             vistas = set()
             kws = [k for k in kws if not (k in vistas or vistas.add(k))]
             break
     nuevos["scraper"]["keywords"] = kws
     nuevos["scraper"]["videos_por_busqueda"] = ask_int(
-        "Vídeos por búsqueda",
-        "Cuántos vídeos se guardan de cada keyword (1-500).",
+        tr("Vídeos por búsqueda", "Videos per search"),
+        tr("Cuántos vídeos se guardan de cada keyword (1-500).",
+           "How many videos are saved for each keyword (1-500)."),
         cfg["scraper"]["videos_por_busqueda"], 1, 500,
     )
-    print(f"  → {len(kws)} keyword(s), {nuevos['scraper']['videos_por_busqueda']} vídeos en cada una.")
+    print(tr(f"  → {len(kws)} keyword(s), {nuevos['scraper']['videos_por_busqueda']} vídeos en cada una.",
+             f"  → {len(kws)} keyword(s), {nuevos['scraper']['videos_por_busqueda']} videos each."))
 
     # ── 2. Subidas a YouTube ─────────────────────────────────────────────────
-    print("\n── 2/5 · Subidas a YouTube ───────────────────────────────────────")
+    print(tr("\n── 2/5 · Subidas a YouTube ───────────────────────────────────────",
+             "\n── 2/5 · YouTube uploads ────────────────────────────────────────"))
     u = cfg["uploader"]
     videos_semana = ask_int(
-        "Vídeos a subir por semana",
-        "Máximo de vídeos que se suben a YouTube en los últimos 7 días "
-        "(ventana móvil; 0 = pausar las subidas).",
+        tr("Vídeos a subir por semana", "Videos to upload per week"),
+        tr("Máximo de vídeos que se suben a YouTube en los últimos 7 días "
+           "(ventana móvil; 0 = pausar las subidas).",
+           "Maximum videos uploaded to YouTube in the last 7 days "
+           "(rolling window; 0 = pause uploads)."),
         u["videos_por_semana"], 0, 500,
     )
     while True:
         inicio = ask_int(
-            "Hora de inicio (UTC)",
-            "Primera subida del día, en UTC (0-23). En tu hora local, "
-            f"las 12 UTC son las {_hora_local_desde_utc(12)}.",
+            tr("Hora de inicio (UTC)", "Start time (UTC)"),
+            tr("Primera subida del día, en UTC (0-23). En tu hora local, "
+               f"las 12 UTC son las {_hora_local_desde_utc(12)}.",
+               "First upload of the day, in UTC (0-23). In your local time, "
+               f"12 UTC is {_hora_local_desde_utc(12)}."),
             u["hora_inicio_utc"], 0, 23,
         )
         subidas_dia = ask_int(
-            "Subidas por día",
-            "Cuántas subidas se permiten cada día (1-12).",
+            tr("Subidas por día", "Uploads per day"),
+            tr("Cuántas subidas se permiten cada día (1-12).",
+               "How many uploads are allowed each day (1-12)."),
             u["slots_por_dia"], 1, 12,
         )
         if subidas_dia == 1:
             intervalo = u["intervalo_horas"]
             break
         intervalo = ask_int(
-            "Horas entre subidas",
-            "Cada cuántas horas se publica una subida dentro del día (1-12).",
+            tr("Horas entre subidas", "Hours between uploads"),
+            tr("Cada cuántas horas se publica una subida dentro del día (1-12).",
+               "How many hours apart uploads are published within the day (1-12)."),
             u["intervalo_horas"], 1, 12,
         )
         ultima = inicio + intervalo * (subidas_dia - 1)
         if ultima < 24:
             break
-        print(f"\n  Con esos valores la última subida del día sería a las "
-              f"{ultima}:00 UTC, fuera del día (debe quedar antes de las 24:00 UTC).")
-        print("  Repite los valores de horario.")
+        print(tr(f"\n  Con esos valores la última subida del día sería a las "
+                 f"{ultima}:00 UTC, fuera del día (debe quedar antes de las 24:00 UTC).",
+                 f"\n  With those values the last upload of the day would be at "
+                 f"{ultima}:00 UTC, outside the day (it must be before 24:00 UTC)."))
+        print(tr("  Repite los valores de horario.",
+                 "  Re-enter the schedule values."))
     ventana = ask_int(
-        "Ventana de planificación (días)",
-        "Hasta cuántos días vista se pueden programar subidas (1-60).",
+        tr("Ventana de planificación (días)", "Scheduling window (days)"),
+        tr("Hasta cuántos días vista se pueden programar subidas (1-60).",
+           "How many days ahead uploads can be scheduled (1-60)."),
         u["ventana_dias"], 1, 60,
     )
 
-    print("\n  Ajustes avanzados de subidas")
-    print("  Normalmente no hace falta cambiarlos: si respondes «No», el asistente")
-    print("  calcula topes seguros a partir de las subidas por día.")
-    ajustes_avanzados = ask_bool("¿Cambiar los ajustes avanzados de subidas?", False)
+    print(tr("\n  Ajustes avanzados de subidas",
+             "\n  Advanced upload settings"))
+    print(tr("  Normalmente no hace falta cambiarlos: si respondes «No», el asistente",
+             "  You normally don't need to change them: if you answer «No», the wizard"))
+    print(tr("  calcula topes seguros a partir de las subidas por día.",
+             "  calculates safe limits from the uploads per day."))
+    ajustes_avanzados = ask_bool(tr("¿Cambiar los ajustes avanzados de subidas?",
+                                    "Change advanced upload settings?"), False)
     if ajustes_avanzados:
         horizonte = ask_int(
-            "Días a cubrir por ejecución (además de hoy)",
-            "Cuántos días más allá de hoy intenta llenar cada ejecución "
-            f"(0 = solo lo que queda de hoy; 1 = hoy y mañana; máximo {ventana}). "
-            "Con 0 puede no haber hueco si las subidas de hoy ya pasaron.",
+            tr("Días a cubrir por ejecución (además de hoy)",
+               "Days to fill per run (beyond today)"),
+            tr("Cuántos días más allá de hoy intenta llenar cada ejecución "
+               f"(0 = solo lo que queda de hoy; 1 = hoy y mañana; máximo {ventana}). "
+               "Con 0 puede no haber hueco si las subidas de hoy ya pasaron.",
+               "How many days beyond today each run tries to fill "
+               f"(0 = only what is left of today; 1 = today and tomorrow; max {ventana}). "
+               "With 0 there may be no slot left if today's uploads already passed."),
             min(u["horizonte_dias"], ventana), 0, ventana,
         )
         max_ejec = ask_int(
-            "Máximo de subidas por ejecución",
-            "Cuántos vídeos sube como máximo cada vez que se ejecuta el uploader "
-            "(0 = pausar). No son reintentos: los reintentos de un vídeo que falla "
-            "se ajustan en «Intentos por vídeo».",
+            tr("Máximo de subidas por ejecución", "Maximum uploads per run"),
+            tr("Cuántos vídeos sube como máximo cada vez que se ejecuta el uploader "
+               "(0 = pausar). No son reintentos: los reintentos de un vídeo que falla "
+               "se ajustan en «Intentos por vídeo».",
+               "How many videos are uploaded at most each time the uploader runs "
+               "(0 = pause). These are not retries: retries for a failed video "
+               "are configured in «Retries per video»."),
             u["max_uploads_por_ejecucion"], 0, 500,
         )
         max_24 = ask_int(
-            "Máximo de subidas en 24 h",
-            "Cuántos vídeos puede haber subidos como máximo en las últimas 24 horas "
-            "(0 = pausar). Es un freno extra distinto de «Subidas por día» (horario "
-            "fijo) y de «Vídeos a subir por semana» (ventana de 7 días).",
+            tr("Máximo de subidas en 24 h", "Maximum uploads in 24 h"),
+            tr("Cuántos vídeos puede haber subidos como máximo en las últimas 24 horas "
+               "(0 = pausar). Es un freno extra distinto de «Subidas por día» (horario "
+               "fijo) y de «Vídeos a subir por semana» (ventana de 7 días).",
+               "How many videos can be uploaded at most in the last 24 hours "
+               "(0 = pause). It is an extra brake separate from «Uploads per day» "
+               "(fixed schedule) and «Videos to upload per week» (7-day window)."),
             u["max_subidas_24h"], 0, 500,
         )
     else:
         horizonte = 1
         max_ejec = subidas_dia
         max_24 = subidas_dia
-        print(f"  → Topes automáticos: {max_ejec} por ejecución, {max_24} en 24 h "
-              f"y se cubre 1 día además de hoy.")
+        print(tr(f"  → Topes automáticos: {max_ejec} por ejecución, {max_24} en 24 h "
+                 f"y se cubre 1 día además de hoy.",
+                 f"  → Automatic limits: {max_ejec} per run, {max_24} in 24 h "
+                 f"and 1 day beyond today is covered."))
     intentos = ask_int(
-        "Intentos por vídeo",
-        "Cuántas veces se reintenta un vídeo que falla al subir (1-10).",
+        tr("Intentos por vídeo", "Retries per video"),
+        tr("Cuántas veces se reintenta un vídeo que falla al subir (1-10).",
+           "How many times a failed upload is retried (1-10)."),
         u["max_intentos"], 1, 10,
     )
     nuevos["uploader"].update({
@@ -371,10 +458,13 @@ def ejecutar_setup(forzar_login: bool = False) -> int:
     })
     capacidad_semana = subidas_dia * 7
     if videos_semana > capacidad_semana:
-        print(f"  Aviso: con {subidas_dia} subida(s)/día la rejilla solo permite "
-              f"{capacidad_semana}/semana; el cupo real será {capacidad_semana}.")
+        print(tr(f"  Aviso: con {subidas_dia} subida(s)/día la rejilla solo permite "
+                 f"{capacidad_semana}/semana; el cupo real será {capacidad_semana}.",
+                 f"  Notice: with {subidas_dia} upload(s)/day the grid only allows "
+                 f"{capacidad_semana}/week; the effective quota will be {capacidad_semana}."))
     if videos_semana == 0 or max_ejec == 0 or max_24 == 0:
-        print("  Aviso: hay un límite a 0, así que no se subirá ningún vídeo.")
+        print(tr("  Aviso: hay un límite a 0, así que no se subirá ningún vídeo.",
+                 "  Notice: a limit is set to 0, so no videos will be uploaded."))
     _avisar_limites_canal_nuevo({
         "videos_por_semana": videos_semana,
         "slots_por_dia": subidas_dia,
@@ -384,30 +474,38 @@ def ejecutar_setup(forzar_login: bool = False) -> int:
     horas_utc = [f"{(inicio + i * intervalo) % 24:02d}:00"
                  for i in range(subidas_dia)]
     if subidas_dia == 1:
-        print(f"  → {videos_semana} vídeos/semana; 1 subida/día a las {horas_utc[0]} UTC.")
+        print(tr(f"  → {videos_semana} vídeos/semana; 1 subida/día a las {horas_utc[0]} UTC.",
+                 f"  → {videos_semana} videos/week; 1 upload/day at {horas_utc[0]} UTC."))
     else:
-        print(f"  → {videos_semana} vídeos/semana; {subidas_dia} subidas/día cada "
-              f"{intervalo} h desde las {horas_utc[0]} UTC.")
+        print(tr(f"  → {videos_semana} vídeos/semana; {subidas_dia} subidas/día cada "
+                 f"{intervalo} h desde las {horas_utc[0]} UTC.",
+                 f"  → {videos_semana} videos/week; {subidas_dia} uploads/day every "
+                 f"{intervalo} h starting at {horas_utc[0]} UTC."))
 
     # ── 3. Descarga de vídeos ────────────────────────────────────────────────
-    print("\n── 3/5 · Descarga de vídeos ──────────────────────────────────────")
+    print(tr("\n── 3/5 · Descarga de vídeos ──────────────────────────────────────",
+             "\n── 3/5 · Video downloads ────────────────────────────────────────"))
     nuevos["downloader"]["max_intentos_descarga"] = ask_int(
-        "Intentos de descarga",
-        "Cuántas veces se reintenta un vídeo que falla al descargar (1-20).",
+        tr("Intentos de descarga", "Download retries"),
+        tr("Cuántas veces se reintenta un vídeo que falla al descargar (1-20).",
+           "How many times a failed download is retried (1-20)."),
         cfg["downloader"]["max_intentos_descarga"], 1, 20,
     )
 
     # ── 4. Web de curación ───────────────────────────────────────────────────
-    print("\n── 4/5 · Web de curación ─────────────────────────────────────────")
+    print(tr("\n── 4/5 · Web de curación ─────────────────────────────────────────",
+             "\n── 4/5 · Curation web app ───────────────────────────────────────"))
     nuevo_puerto = ask_int(
-        "Puerto de la web",
-        "Puerto para abrir la web de curación en el navegador (1-65535).",
+        tr("Puerto de la web", "Web port"),
+        tr("Puerto para abrir la web de curación en el navegador (1-65535).",
+           "Port to open the curation web app in the browser (1-65535)."),
         cfg["web"]["puerto"], 1, 65535,
     )
     nuevos["web"]["puerto"] = nuevo_puerto
 
     # ── 5. Telegram (opcional) ───────────────────────────────────────────────
-    print("\n── 5/5 · Notificaciones de Telegram (opcional) ───────────────────")
+    print(tr("\n── 5/5 · Notificaciones de Telegram (opcional) ───────────────────",
+             "\n── 5/5 · Telegram notifications (optional) ───────────────────────"))
     tele_existente = {}
     if TELEGRAM_FILE.is_file():
         try:
@@ -415,13 +513,17 @@ def ejecutar_setup(forzar_login: bool = False) -> int:
         except Exception:
             tele_existente = {}
     tele_configurado = bool(tele_existente.get("bot_token") and tele_existente.get("chat_id"))
-    print(f"\nEstado actual: {'configurado' if tele_configurado else 'no configurado'}.")
+    print(tr(f"\nEstado actual: {'configurado' if tele_configurado else 'no configurado'}.",
+             f"\nCurrent status: {'configured' if tele_configurado else 'not configured'}."))
     telegram_a_guardar = None
-    if ask_bool("¿Configurar o cambiar las notificaciones de Telegram?", False):
+    if ask_bool(tr("¿Configurar o cambiar las notificaciones de Telegram?",
+                   "Configure or change Telegram notifications?"), False):
         if tele_configurado:
-            print("  Pulsa Enter para mantener el valor actual.")
+            print(tr("  Pulsa Enter para mantener el valor actual.",
+                     "  Press Enter to keep the current value."))
         else:
-            print("  Pulsa Enter para omitir y dejar Telegram sin configurar.")
+            print(tr("  Pulsa Enter para omitir y dejar Telegram sin configurar.",
+                     "  Press Enter to skip and leave Telegram unconfigured."))
         token = _leer("bot_token", tele_existente.get("bot_token", ""))
         if token == "":
             token = tele_existente.get("bot_token", "")
@@ -431,9 +533,11 @@ def ejecutar_setup(forzar_login: bool = False) -> int:
         if token and chat:
             telegram_a_guardar = {"bot_token": token, "chat_id": chat}
         elif tele_configurado:
-            print("  Se mantiene la configuración actual de Telegram.")
+            print(tr("  Se mantiene la configuración actual de Telegram.",
+                     "  The current Telegram configuration is kept."))
         else:
-            print("  Sin bot_token y chat_id no se configurará Telegram.")
+            print(tr("  Sin bot_token y chat_id no se configurará Telegram.",
+                     "  Without bot_token and chat_id Telegram will not be configured."))
 
     # ── Resumen y confirmación ───────────────────────────────────────────────
     s, u2, d, w = nuevos["scraper"], nuevos["uploader"], nuevos["downloader"], nuevos["web"]
@@ -444,36 +548,55 @@ def ejecutar_setup(forzar_login: bool = False) -> int:
     _, etiqueta_utc = _desfase_local()
 
     print("\n" + "═" * 66)
-    print("  Resumen de la nueva configuración")
+    print(tr("  Resumen de la nueva configuración", "  New configuration summary"))
     print("═" * 66)
-    print(f"  Búsqueda: {', '.join(s['keywords'])}")
-    print(f"    Vídeos por búsqueda: {s['videos_por_busqueda']}")
-    print(f"  Subidas: {u2['videos_por_semana']} vídeos/semana "
-          f"(máximo de la rejilla: {u2['slots_por_dia'] * 7}/semana)")
+    print(tr(f"  Búsqueda: {', '.join(s['keywords'])}", f"  Search: {', '.join(s['keywords'])}"))
+    print(tr(f"    Vídeos por búsqueda: {s['videos_por_busqueda']}",
+             f"    Videos per search: {s['videos_por_busqueda']}"))
+    print(tr(f"  Subidas: {u2['videos_por_semana']} vídeos/semana "
+             f"(máximo de la rejilla: {u2['slots_por_dia'] * 7}/semana)",
+             f"  Uploads: {u2['videos_por_semana']} videos/week "
+             f"(grid maximum: {u2['slots_por_dia'] * 7}/week)"))
     if u2['slots_por_dia'] == 1:
-        print(f"    Horario UTC: {horas_utc[0]} (1 subida/día)")
+        print(tr(f"    Horario UTC: {horas_utc[0]} (1 subida/día)",
+                 f"    UTC schedule: {horas_utc[0]} (1 upload/day)"))
     else:
-        print(f"    Horario UTC: {', '.join(horas_utc)} "
-              f"({u2['slots_por_dia']} subidas/día, cada {u2['intervalo_horas']} h)")
-    print(f"      En tu zona horaria actual ({etiqueta_utc}): {', '.join(horas_locales)}")
-    modo = "personalizados" if ajustes_avanzados else "automáticos"
-    print(f"    Límites ({modo}): {u2['max_uploads_por_ejecucion']}/ejecución, "
-          f"{u2['max_subidas_24h']}/24 h, "
-          f"días a cubrir: {u2['horizonte_dias']} además de hoy, "
-          f"{u2['max_intentos']} intentos por vídeo")
-    print(f"    Ventana de planificación: {u2['ventana_dias']} días")
-    print(f"  Descarga: {d['max_intentos_descarga']} intentos por vídeo")
-    print(f"  Web: puerto {w['puerto']}")
+        print(tr(f"    Horario UTC: {', '.join(horas_utc)} "
+                 f"({u2['slots_por_dia']} subidas/día, cada {u2['intervalo_horas']} h)",
+                 f"    UTC schedule: {', '.join(horas_utc)} "
+                 f"({u2['slots_por_dia']} uploads/day, every {u2['intervalo_horas']} h)"))
+    print(tr(f"      En tu zona horaria actual ({etiqueta_utc}): {', '.join(horas_locales)}",
+             f"      In your current timezone ({etiqueta_utc}): {', '.join(horas_locales)}"))
+    modo = tr("personalizados", "custom") if ajustes_avanzados else tr("automáticos", "automatic")
+    print(tr(f"    Límites ({modo}): {u2['max_uploads_por_ejecucion']}/ejecución, "
+             f"{u2['max_subidas_24h']}/24 h, "
+             f"días a cubrir: {u2['horizonte_dias']} además de hoy, "
+             f"{u2['max_intentos']} intentos por vídeo",
+             f"    Limits ({modo}): {u2['max_uploads_por_ejecucion']}/run, "
+             f"{u2['max_subidas_24h']}/24 h, "
+             f"days to cover: {u2['horizonte_dias']} beyond today, "
+             f"{u2['max_intentos']} retries per video"))
+    print(tr(f"    Ventana de planificación: {u2['ventana_dias']} días",
+             f"    Scheduling window: {u2['ventana_dias']} days"))
+    print(tr(f"  Descarga: {d['max_intentos_descarga']} intentos por vídeo",
+             f"  Download: {d['max_intentos_descarga']} retries per video"))
+    print(tr(f"  Web: puerto {w['puerto']}", f"  Web: port {w['puerto']}"))
     if telegram_a_guardar:
-        print("  Telegram: se guardará la nueva configuración")
+        print(tr("  Telegram: se guardará la nueva configuración",
+                 "  Telegram: the new configuration will be saved"))
     else:
-        print(f"  Telegram: {'se mantiene' if tele_configurado else 'sin configurar'}")
-    print("  Cookies: se iniciará sesión en TikTok y YouTube tras guardar")
-    print("           y se guardarán las cookies automáticamente.")
+        print(tr(f"  Telegram: {'se mantiene' if tele_configurado else 'sin configurar'}",
+                 f"  Telegram: {'kept' if tele_configurado else 'not configured'}"))
+    print(tr("  Cookies: se iniciará sesión en TikTok y YouTube tras guardar",
+             "  Cookies: TikTok and YouTube sign-in will run after saving"))
+    print(tr("           y se guardarán las cookies automáticamente.",
+             "           and the cookies will be saved automatically."))
     print("═" * 66)
 
-    if not ask_bool("¿Guardar esta configuración y continuar?", True):
-        print("Cancelado: no se ha modificado nada.")
+    if not ask_bool(tr("¿Guardar esta configuración y continuar?",
+                       "Save this configuration and continue?"), True):
+        print(tr("Cancelado: no se ha modificado nada.",
+                 "Cancelled: nothing was changed."))
         return 0
 
     # ── Guardar ───────────────────────────────────────────────────────────────
@@ -481,7 +604,8 @@ def ejecutar_setup(forzar_login: bool = False) -> int:
     tmp = CONFIG_FILE.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(nuevos, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     tmp.replace(CONFIG_FILE)
-    print(f"\n✓ Configuración guardada en {CONFIG_FILE}")
+    print(tr(f"\n✓ Configuración guardada en {CONFIG_FILE}",
+             f"\n✓ Configuration saved to {CONFIG_FILE}"))
 
     if telegram_a_guardar:
         CRED_DIR.mkdir(parents=True, exist_ok=True)
@@ -490,18 +614,23 @@ def ejecutar_setup(forzar_login: bool = False) -> int:
             encoding="utf-8",
         )
         os.chmod(TELEGRAM_FILE, 0o600)
-        print(f"✓ Configuración de Telegram guardada en {TELEGRAM_FILE}")
+        print(tr(f"✓ Configuración de Telegram guardada en {TELEGRAM_FILE}",
+                 f"✓ Telegram configuration saved to {TELEGRAM_FILE}"))
 
     py = obtener_python()
     ok = ejecutar_login(py, forzar=forzar_login)
 
     print("\n" + "═" * 66)
     if ok:
-        print("✓ Configuración y sesiones listas.")
+        print(tr("✓ Configuración y sesiones listas.",
+                 "✓ Configuration and sessions are ready."))
     else:
-        print("✓ Configuración guardada, pero falta completar alguna sesión.")
-        print("  Ejecuta ./setup --relogin cuando tengas el navegador disponible.")
-    print("  Vuelve a ejecutar ./setup cuando quieras cambiar la configuración.")
+        print(tr("✓ Configuración guardada, pero falta completar alguna sesión.",
+                 "✓ Configuration saved, but some session still needs to be completed."))
+        print(tr("  Ejecuta ./setup --relogin cuando tengas el navegador disponible.",
+                 "  Run ./setup --relogin when the browser is available."))
+    print(tr("  Vuelve a ejecutar ./setup cuando quieras cambiar la configuración.",
+             "  Run ./setup again whenever you want to change the configuration."))
     print("═" * 66)
     return 0 if ok else 1
 
@@ -509,7 +638,7 @@ def ejecutar_setup(forzar_login: bool = False) -> int:
 def main() -> int:
     args = sys.argv[1:]
     if args and args[0] in ("-h", "--help"):
-        print(__doc__)
+        print(_ayuda())
         return 0
     if args and args[0] == "--show":
         mostrar_config(cargar_config())
@@ -517,8 +646,9 @@ def main() -> int:
     if args and args[0] == "--relogin":
         return ejecutar_setup(forzar_login=True)
     if args:
-        print(f"Opción no reconocida: {' '.join(args)}\n")
-        print(__doc__)
+        print(tr(f"Opción no reconocida: {' '.join(args)}\n",
+                 f"Unrecognized option: {' '.join(args)}\n"))
+        print(_ayuda())
         return 2
     return ejecutar_setup()
 

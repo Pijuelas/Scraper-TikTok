@@ -1,6 +1,6 @@
 """
-Traductor de errores técnicos a mensajes claros en español, listos para
-Telegram (HTML). Usa las plantillas de Data/Parametros/errores.json.
+Traductor de errores técnicos a mensajes claros (español / inglés), listos
+para Telegram (HTML). Usa las plantillas de Data/Parametros/errores.json.
 
 Compartido por Scraper.py, Downloader.py y subir_youtube.py — los tres
 scripts del pipeline de TikTok → YouTube.
@@ -8,7 +8,9 @@ scripts del pipeline de TikTok → YouTube.
 Cómo funciona:
   - Cada entrada de errores.json tiene "patron" (subcadena a buscar,
     sin distinguir mayúsculas/minúsculas), "mensaje" y "solucion".
-  - Se usa la primera entrada cuyo "patron" aparezca dentro del texto
+    Opcionalmente incluye "patron_en", "mensaje_en" y "solucion_en" para
+    el idioma inglés.
+  - Se usa la primera entrada cuyo patrón aparezca dentro del texto
     de error recibido.
   - La entrada con patron == "defecto" no se busca como subcadena: es
     el mensaje de último recurso cuando ninguna otra plantilla encaja.
@@ -20,12 +22,16 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List
 
+from i18n import idioma_actual, tr
+
 BASE_DIR = Path(__file__).resolve().parent
 ERRORES_FILE = BASE_DIR / "Data" / "Parametros" / "errores.json"
 
 _DEFECTO = {
     "mensaje": "⚠️ Error desconocido: {error}",
     "solucion": "Revisa los logs para más detalles.",
+    "mensaje_en": "⚠️ Unknown error: {error}",
+    "solucion_en": "Check the logs for more details.",
 }
 
 
@@ -54,9 +60,16 @@ class ErrorTranslator:
     def _buscar(self, error: str) -> Dict[str, Any]:
         error_lower = error.lower()
         for entrada in self._patrones:
-            if entrada["patron"].lower() in error_lower:
+            patrones = [entrada.get("patron", ""), entrada.get("patron_en", "")]
+            if any(p and p.lower() in error_lower for p in patrones):
                 return entrada
         return self._defecto
+
+    @staticmethod
+    def _campo(entrada: Dict[str, Any], campo: str, defecto: str = "") -> str:
+        if idioma_actual() == "en":
+            return entrada.get(campo + "_en") or entrada.get(campo) or defecto
+        return entrada.get(campo) or entrada.get(campo + "_en") or defecto
 
     def traducir_para_telegram(self, error: str, video_title: str = "", fuente: str = "") -> str:
         """
@@ -68,11 +81,12 @@ class ErrorTranslator:
           "Uploader"), para saber de un vistazo qué falló en el pipeline.
         """
         entrada = self._buscar(error)
+        plantilla = self._campo(entrada, "mensaje", _DEFECTO["mensaje"])
         try:
-            mensaje = entrada.get("mensaje", _DEFECTO["mensaje"]).format(error=error[:200])
+            mensaje = plantilla.format(error=error[:200])
         except (KeyError, IndexError):
-            mensaje = entrada.get("mensaje", _DEFECTO["mensaje"])
-        solucion = entrada.get("solucion", _DEFECTO["solucion"])
+            mensaje = plantilla
+        solucion = self._campo(entrada, "solucion", tr(_DEFECTO["solucion"], _DEFECTO["solucion_en"]))
 
         partes = []
         if fuente:
@@ -80,7 +94,8 @@ class ErrorTranslator:
         if video_title:
             partes.append(f"📹 <b>{video_title[:80]}</b>")
         partes.append(mensaje)
-        partes.append(f"<b>Solución:</b> {solucion}")
+        etiqueta = tr("Solución:", "Solution:")
+        partes.append(f"<b>{etiqueta}</b> {solucion}")
         return "\n".join(partes)
 
 
