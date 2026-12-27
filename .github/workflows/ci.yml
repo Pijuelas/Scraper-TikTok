@@ -31,3 +31,5 @@ jobs:
         run: python setup --show
       - name: Comprobar scraper sin keywords
         run: bash run_scraper.sh
+      - name: Ejecutar pruebas unitarias
+        run: python -m unittest discover -s tests -v

@@ -1,6 +1,6 @@
 ---
 name: instalar-scraper-tiktok
-description: Instala, configura y explica el proyecto Scraper-TikTok (búsqueda en TikTok, curación web, descarga y subida programada a YouTube). Úsala cuando el usuario pida instalar, configurar, actualizar o resolver problemas de este repositorio, especialmente si usa un servidor Linux sin pantalla o si es nuevo en YouTube.
+description: Instala, configura y explica el proyecto Scraper-TikTok (búsqueda en TikTok por palabra clave o por cuenta, curación web, descarga y subida programada a YouTube). Úsala cuando el usuario pida instalar, configurar, actualizar o resolver problemas de este repositorio, especialmente si usa un servidor Linux sin pantalla o si es nuevo en YouTube.
 ---
 
 # Skill: instalar y configurar Scraper-TikTok
@@ -10,7 +10,8 @@ description: Instala, configura y explica el proyecto Scraper-TikTok (búsqueda 
 Guía a un agente de IA para dejar funcionando **Scraper-TikTok** en el equipo
 del usuario y explicárselo con palabras sencillas. El proyecto:
 
-1. Busca vídeos en TikTok por temas (keywords) y los guarda en `Data/`.
+1. Busca vídeos en TikTok por temas (keywords) o por cuenta de TikTok y los
+   guarda en `Data/`.
 2. Ofrece una web local de curación para aprobar o rechazar vídeos.
 3. Descarga los aprobados con `yt-dlp`.
 4. Los sube o programa en YouTube Studio con Playwright.
@@ -31,8 +32,10 @@ se puedan comprobar. Si algo no se puede validar en el entorno del usuario
 - **No cambies los límites seguros por tu cuenta.** El valor por defecto es
   **1 subida al día** para un canal nuevo. Si el usuario quiere más, explícale
   el riesgo y que lo haga poco a poco con `./setup`.
-- **No hay keywords de ejemplo.** Pregunta al usuario qué temas quiere buscar;
-  no impongas nombres de creadores ni temas locales.
+- **No hay keywords, cuentas ni nombres de creadores de ejemplo.** Pregunta al
+  usuario si quiere buscar por palabra clave o por cuenta de TikTok, y qué
+  temas o cuentas quiere usar; no impongas nombres de creadores ni temas
+  locales.
 - **Aprobar es suficiente para subir.** En la web de curación, cualquier vídeo
   aprobado entra en la cola de descarga y subida. La web no tiene etiquetas ni
   gestor de tags: no indiques al usuario que cree etiquetas ni menciones
@@ -109,16 +112,29 @@ Ejecuta:
 
 El asistente pide los datos en el idioma del sistema (español o inglés) y trae
 valores por defecto seguros. Si el usuario te pidió instalar con los valores
-recomendados, indícale que pulse **Enter** en todo salvo en las keywords, donde
-debe escribir sus propios temas.
+recomendados, indícale que pulse **Enter** en todo salvo en el modo y la lista
+de temas o cuentas que elija, donde debe escribir los suyos.
 
 Guía al usuario sobre cada bloque:
 
 1. **Búsqueda en TikTok**
-   - *Keywords*: temas o palabras clave separados por comas. Ejemplo genérico
-     para explicar el formato: `recetas veganas, manualidades` (son ejemplos
-     solo para explicar, no valores impuestos; pide al usuario los suyos).
-   - *Vídeos por búsqueda*: `10` por defecto. Se guardan en `Data/`.
+   - *Modo*: el asistente pregunta primero si quiere scrapear por palabra
+     clave (`keyword`) o por cuenta de TikTok (`cuenta`). Pregunta al usuario
+     cuál prefiere; puede cambiarlo cuando quiera con `./setup`.
+   - Si elige *keyword*: pide *Keywords*, temas o palabras clave separados por
+     comas; cada keyword guarda su propio `Data/<Keyword>.json`. Ejemplo
+     genérico para explicar el formato: `recetas veganas, manualidades` (son
+     ejemplos solo para explicar, no valores impuestos; pide al usuario los
+     suyos). *Vídeos por búsqueda*: `10` por defecto.
+   - Si elige *cuenta*: pide *Cuentas* (`@usuario`, `usuario` o la URL del
+     perfil `https://www.tiktok.com/@usuario`), separadas por comas; cada una
+     guarda su propio `Data/@usuario.json`. *Vídeos por cuenta*: `10` por
+     defecto.
+   - Al cambiar de modo, el asistente conserva la lista del otro modo; no se
+     pierden las keywords ni las cuentas ya configuradas.
+   - Con `./run_scraper.sh` se scrapea la lista del modo activo. `Downloader.py`,
+     la web y el uploader tratan igual `Data/<Keyword>.json` y
+     `Data/@usuario.json`.
 2. **Subidas a YouTube**
    - Valores seguros para canal nuevo: `7` vídeos/semana, `1` subida/día a
      las `12:00 UTC`, ventana `14` días y `3` intentos. Con 1 subida al día
@@ -198,8 +214,11 @@ logins).
 
 Resume al usuario, en lenguaje sencillo:
 
-1. **Configurar**: `./setup` (cambiar keywords, límites, puerto, Telegram…).
-2. **Buscar vídeos**: `./run_scraper.sh` o `venv/bin/python Scraper.py "tema"`.
+1. **Configurar**: `./setup` (cambiar modo, keywords o cuentas, límites,
+   puerto, Telegram…).
+2. **Buscar vídeos**: `./run_scraper.sh` (usa el modo y la lista configurados),
+   `venv/bin/python Scraper.py "tema"` o
+   `venv/bin/python Scraper.py --cuenta @usuario`.
 3. **Aprobar vídeos**: abrir `http://<ip-del-equipo>:8080` en el navegador o
    móvil y aprobar/rechazar.
 4. **Descargar aprobados**: `./run_downloader.sh` o `venv/bin/python Downloader.py`.
@@ -228,8 +247,12 @@ bajar límites o pausar unos días.
   recurso el Chromium de Playwright).
 - **No hay pantalla / error de DISPLAY:** no instales un escritorio; vuelve a
   lanzar el login y usa la página web del puerto `8765` o el túnel SSH.
-- **El asistente no acepta keywords vacías:** es intencional; pide al usuario
-  que escriba al menos un tema.
+- **El asistente no acepta la lista activa vacía:** es intencional; en modo
+  `keyword` pide al usuario que escriba al menos un tema y en modo `cuenta` al
+  menos una cuenta válida. La lista del otro modo se conserva.
+- **Una cuenta no devuelve vídeos:** comprueba que existe, es pública, tiene
+  publicaciones y que `@usuario` está bien escrito; revisa los logs o prueba
+  `venv/bin/python Scraper.py --cuenta @usuario --headed`.
 - **Puerto 8080 u 8765 ocupado:** cambia el puerto de la web en `./setup`; para
   el login remoto usa `LOGIN_WEB_PORT=8766` antes de ejecutar el comando.
 - **Sesión caducada o sin cookies:** `./setup --relogin`.

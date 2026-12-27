@@ -24,6 +24,7 @@ node --check ui_i18n.js
 python3 -m json.tool Data/Parametros/errores.json > /dev/null
 python3 setup --show
 ./run_scraper.sh   # sin keywords configuradas debe avisar y salir sin error
+python3 -m unittest discover -s tests -v
 ```
 
 Las mismas comprobaciones se ejecutan en GitHub Actions.
@@ -37,8 +38,9 @@ Las mismas comprobaciones se ejecutan en GitHub Actions.
   incidencias o conversaciones.
 - Mantén los límites conservadores para canales de YouTube nuevos salvo
   petición explícita y documentada.
-- No añadas nombres de creadores, temas de ejemplo ni supuestos de país, idioma
-  o zona horaria en la interfaz, los valores por defecto ni la documentación.
+- No añadas nombres de creadores, temas o cuentas de ejemplo ni supuestos de
+  país, idioma o zona horaria en la interfaz, los valores por defecto ni la
+  documentación. Prueba tanto el modo `keyword` como el modo `cuenta`.
 - Actualiza `README.md`, `README.en.md` y `SKILL.md` cuando cambie el
   comportamiento visible o el flujo de instalación.
 - Todo texto visible para el usuario (consola, web, setup y errores) debe

@@ -56,7 +56,12 @@ def _ayuda() -> str:
 
 
 try:
-    from config_runtime import cargar_config
+    from config_runtime import (
+        cargar_config,
+        normalizar_cuenta,
+        normalizar_cuentas,
+        normalizar_modo,
+    )
 except ImportError:
     print(tr("ERROR: falta config_runtime.py en la carpeta del proyecto.",
              "ERROR: config_runtime.py is missing from the project folder."))
@@ -115,6 +120,28 @@ def ask_bool(pregunta: str, defecto: bool = False) -> bool:
         if raw in ("n", "no"):
             return False
         print(tr("  Responde 's' o 'n'.", "  Answer 'y' or 'n'."))
+
+
+def ask_modo(actual: str) -> str:
+    actual = normalizar_modo(actual)
+    print("\n" + tr("Fuente de vídeos", "Video source"))
+    print(tr("  Elige cómo obtener los vídeos de TikTok:",
+             "  Choose how to get TikTok videos:"))
+    print(tr("    1) Por palabra clave (keywords)",
+             "    1) By keyword"))
+    print(tr("    2) Por cuenta de TikTok (@usuario o URL del perfil)",
+             "    2) By TikTok account (@user or profile URL)"))
+    while True:
+        raw = ask_valor(tr("Modo (keyword o cuenta)", "Mode (keyword or account)"),
+                        actual).strip().lower()
+        if raw in ("1", "keyword", "palabra", "palabra clave", "palabras clave", "tema"):
+            return "keyword"
+        if raw in ("2", "cuenta", "cuentas", "account", "accounts", "perfil", "profile"):
+            return "cuenta"
+        if raw == actual:
+            return actual
+        print(tr("  Escribe 'keyword' (o 1) o 'cuenta' (o 2).",
+                 "  Type 'keyword' (or 1) or 'account' (or 2)."))
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -310,34 +337,87 @@ def ejecutar_setup(forzar_login: bool = False) -> int:
     # ── 1. Búsqueda en TikTok ────────────────────────────────────────────────
     print(tr("── 1/5 · Búsqueda en TikTok ──────────────────────────────────────",
              "── 1/5 · TikTok search ──────────────────────────────────────────"))
-    print("\nKeywords")
-    print(tr("  Temas o palabras clave a buscar en TikTok, separados por comas.",
-             "  Topics or keywords to search on TikTok, separated by commas."))
-    print(tr("  Escribe los que te interesen (sin valores de ejemplo predefinidos).",
-             "  Enter the ones you are interested in (no preset example values)."))
-    while True:
-        raw = ask_valor("Keywords", ", ".join(cfg["scraper"]["keywords"]))
-        kws = [k.strip().strip('"').strip("'") for k in re.split(r"[,;]", raw) if k.strip()]
-        invalidas = [k for k in kws if "/" in k or "\\" in k or k in (".", "..")]
-        if not kws:
-            print(tr("  Indica al menos una keyword.",
-                     "  Enter at least one keyword."))
-        elif invalidas:
-            print(tr(f"  No pueden llevar / ni \\: {', '.join(invalidas)}",
-                     f"  They cannot contain / or \\: {', '.join(invalidas)}"))
-        else:
-            vistas = set()
-            kws = [k for k in kws if not (k in vistas or vistas.add(k))]
-            break
-    nuevos["scraper"]["keywords"] = kws
-    nuevos["scraper"]["videos_por_busqueda"] = ask_int(
-        tr("Vídeos por búsqueda", "Videos per search"),
-        tr("Cuántos vídeos se guardan de cada keyword (1-500).",
-           "How many videos are saved for each keyword (1-500)."),
-        cfg["scraper"]["videos_por_busqueda"], 1, 500,
-    )
-    print(tr(f"  → {len(kws)} keyword(s), {nuevos['scraper']['videos_por_busqueda']} vídeos en cada una.",
-             f"  → {len(kws)} keyword(s), {nuevos['scraper']['videos_por_busqueda']} videos each."))
+    scraper_cfg = cfg["scraper"]
+    modo = ask_modo(scraper_cfg.get("modo", "keyword"))
+    nuevos["scraper"]["modo"] = modo
+
+    keywords_actuales = [str(k).strip() for k in (scraper_cfg.get("keywords") or [])
+                         if str(k).strip()]
+    cuentas_actuales = normalizar_cuentas(scraper_cfg.get("cuentas") or [])
+
+    if modo == "cuenta":
+        print("\n" + tr("Cuentas de TikTok", "TikTok accounts"))
+        print(tr("  Cuentas a scrapear (@usuario), separadas por comas.",
+                 "  Accounts to scrape (@user), separated by commas."))
+        print(tr("  También se acepta la URL del perfil de TikTok.",
+                 "  A TikTok profile URL is also accepted."))
+        while True:
+            raw = ask_valor(tr("Cuentas", "Accounts"), ", ".join(cuentas_actuales))
+            partes = [p.strip() for p in re.split(r"[,;\n]", raw) if p.strip()]
+            if not partes:
+                print(tr("  Indica al menos una cuenta.",
+                         "  Enter at least one account."))
+                continue
+            validas, invalidas = [], []
+            for parte in partes:
+                cta = normalizar_cuenta(parte)
+                if cta:
+                    validas.append(cta)
+                else:
+                    invalidas.append(parte)
+            if invalidas:
+                print(tr(f"  Cuentas no válidas: {', '.join(invalidas)}",
+                         f"  Invalid accounts: {', '.join(invalidas)}"))
+                print(tr("  Usa @usuario, usuario o https://www.tiktok.com/@usuario",
+                         "  Use @user, user or https://www.tiktok.com/@user"))
+                continue
+            cuentas = normalizar_cuentas(validas)
+            if cuentas:
+                break
+            print(tr("  Indica al menos una cuenta.",
+                     "  Enter at least one account."))
+        nuevos["scraper"]["cuentas"] = cuentas
+        nuevos["scraper"]["keywords"] = keywords_actuales
+        videos_por = ask_int(
+            tr("Vídeos por cuenta", "Videos per account"),
+            tr("Cuántos vídeos se guardan de cada cuenta (1-500).",
+               "How many videos are saved for each account (1-500)."),
+            scraper_cfg["videos_por_busqueda"], 1, 500,
+        )
+        nuevos["scraper"]["videos_por_busqueda"] = videos_por
+        print(tr(f"  → {len(cuentas)} cuenta(s), {videos_por} vídeos en cada una.",
+                 f"  → {len(cuentas)} account(s), {videos_por} videos each."))
+    else:
+        print("\nKeywords")
+        print(tr("  Temas o palabras clave a buscar en TikTok, separados por comas.",
+                 "  Topics or keywords to search on TikTok, separated by commas."))
+        print(tr("  Escribe los que te interesen (sin valores de ejemplo predefinidos).",
+                 "  Enter the ones you are interested in (no preset example values)."))
+        while True:
+            raw = ask_valor("Keywords", ", ".join(keywords_actuales))
+            kws = [k.strip().strip('"').strip("'") for k in re.split(r"[,;]", raw) if k.strip()]
+            invalidas = [k for k in kws if "/" in k or "\\" in k or k in (".", "..")]
+            if not kws:
+                print(tr("  Indica al menos una keyword.",
+                         "  Enter at least one keyword."))
+            elif invalidas:
+                print(tr(f"  No pueden llevar / ni \\: {', '.join(invalidas)}",
+                         f"  They cannot contain / or \\: {', '.join(invalidas)}"))
+            else:
+                vistas = set()
+                kws = [k for k in kws if not (k in vistas or vistas.add(k))]
+                break
+        nuevos["scraper"]["keywords"] = kws
+        nuevos["scraper"]["cuentas"] = cuentas_actuales
+        videos_por = ask_int(
+            tr("Vídeos por búsqueda", "Videos per search"),
+            tr("Cuántos vídeos se guardan de cada keyword (1-500).",
+               "How many videos are saved for each keyword (1-500)."),
+            scraper_cfg["videos_por_busqueda"], 1, 500,
+        )
+        nuevos["scraper"]["videos_por_busqueda"] = videos_por
+        print(tr(f"  → {len(kws)} keyword(s), {videos_por} vídeos en cada una.",
+                 f"  → {len(kws)} keyword(s), {videos_por} videos each."))
 
     # ── 2. Subidas a YouTube ─────────────────────────────────────────────────
     print(tr("\n── 2/5 · Subidas a YouTube ───────────────────────────────────────",
@@ -550,9 +630,18 @@ def ejecutar_setup(forzar_login: bool = False) -> int:
     print("\n" + "═" * 66)
     print(tr("  Resumen de la nueva configuración", "  New configuration summary"))
     print("═" * 66)
-    print(tr(f"  Búsqueda: {', '.join(s['keywords'])}", f"  Search: {', '.join(s['keywords'])}"))
-    print(tr(f"    Vídeos por búsqueda: {s['videos_por_busqueda']}",
-             f"    Videos per search: {s['videos_por_busqueda']}"))
+    if s.get("modo") == "cuenta":
+        print(tr("  Modo: cuenta de TikTok", "  Mode: TikTok account"))
+        print(tr(f"  Cuentas: {', '.join(s.get('cuentas') or [])}",
+                 f"  Accounts: {', '.join(s.get('cuentas') or [])}"))
+        print(tr(f"    Vídeos por cuenta: {s['videos_por_busqueda']}",
+                 f"    Videos per account: {s['videos_por_busqueda']}"))
+    else:
+        print(tr("  Modo: palabra clave", "  Mode: keyword"))
+        print(tr(f"  Búsqueda: {', '.join(s.get('keywords') or [])}",
+                 f"  Search: {', '.join(s.get('keywords') or [])}"))
+        print(tr(f"    Vídeos por búsqueda: {s['videos_por_busqueda']}",
+                 f"    Videos per search: {s['videos_por_busqueda']}"))
     print(tr(f"  Subidas: {u2['videos_por_semana']} vídeos/semana "
              f"(máximo de la rejilla: {u2['slots_por_dia'] * 7}/semana)",
              f"  Uploads: {u2['videos_por_semana']} videos/week "

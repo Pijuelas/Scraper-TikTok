@@ -9,9 +9,15 @@ de IA y el usuario te pide **instalar o configurar** el proyecto, sigue además
 Pipeline en Python para Linux:
 
 ```
-Scraper.py (TikTok) → server.py + tiktok-curator.html (curación web)
+Scraper.py (TikTok: keyword o cuenta) → server.py + tiktok-curator.html (curación web)
 → Downloader.py (yt-dlp) → subir_youtube.py (Playwright → YouTube Studio)
 ```
+
+El scraper puede buscar vídeos por palabra clave (`scraper.modo="keyword"`,
+lista `scraper.keywords`) o por cuenta de TikTok (`scraper.modo="cuenta"`,
+lista `scraper.cuentas` normalizada como `@usuario`). Cada fuente guarda su
+propio JSON en `Data/` (`Data/<Keyword>.json` o `Data/@usuario.json`) y el
+resto del pipeline los trata igual.
 
 Los scripts de arranque (`run_scraper.sh`, `run_downloader.sh`,
 `run_uploader.sh`) leen los límites y opciones de
@@ -58,9 +64,12 @@ Los scripts de arranque (`run_scraper.sh`, `run_downloader.sh`,
 - Si se cambian defaults o validaciones, mantener el aviso de `./setup` cuando
   el usuario supere los límites recomendados para canales nuevos. No subir los
   defaults sin petición explícita del usuario.
-- No debe haber keywords de ejemplo ni nombres de creadores en defaults,
-  scripts, documentación ni UI. `run_scraper.sh` no debe caer a una lista fija
-  si `keywords` está vacío: debe avisar y salir.
+- No debe haber keywords, cuentas ni nombres de creadores de ejemplo en
+  defaults, scripts, documentación ni UI. `run_scraper.sh` no debe caer a una
+  lista fija si la lista activa (`keywords` o `cuentas`) está vacía: debe
+  avisar y salir. Al cambiar de modo en `./setup`, conservar ambas listas.
+  Aceptar `@usuario`, `usuario` o URL de perfil de TikTok y guardar las cuentas
+  normalizadas como `@usuario` en minúsculas, sin duplicados.
 - En `./setup`, el bloque de subidas debe ser comprensible para un novato:
   - Preguntar «Subidas por día» y solo pedir «Horas entre subidas» si hay más
     de una subida diaria; con 1 subida/día no se pregunta ni se valida hueco
@@ -136,7 +145,9 @@ Los scripts de arranque (`run_scraper.sh`, `run_downloader.sh`,
 3. `./setup --show` devuelve JSON válido con los defaults esperados.
 4. `./setup` acepta valores por defecto y guarda `config.json`; probar también
    un valor no por defecto y avisar de límites altos.
-5. Comprobar `run_scraper.sh` con `keywords=[]` (avisa y no usa nombres fijos).
+5. Comprobar `run_scraper.sh` con `keywords=[]` y en modo `cuenta` con
+   `cuentas=[]` (avisa y no usa nombres fijos), y ejecutar
+   `python3 -m unittest discover -s tests -v`.
 6. Probar el login remoto al menos a nivel de servidor web local: la URL con
    token responde 200, el frame JPEG se genera y el botón «done» guarda
    cookies; con `LOGIN_WEB_PORT` alternativo si el puerto está ocupado.

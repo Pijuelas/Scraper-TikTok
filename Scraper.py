@@ -1,5 +1,5 @@
 """
-TikTok Scraper — búsqueda por palabra clave
+TikTok Scraper — búsqueda por palabra clave o por cuenta de TikTok
 Sesión: cookies exportadas de tu Chrome real (sin detección de bot)
 
 ────────────────────────────────────────────────────────────
@@ -19,6 +19,8 @@ BÚSQUEDA NORMAL (tras hacer login):
     python Scraper.py "baile viral"
     python Scraper.py "gaming" --limit 50
     python Scraper.py "recetas" --output cocina.json
+    python Scraper.py --cuenta @usuario
+    python Scraper.py --cuenta https://www.tiktok.com/@usuario --output Data/@usuario.json
     python Scraper.py --check-login
 ────────────────────────────────────────────────────────────
 """
@@ -36,11 +38,12 @@ import sys
 import time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from urllib.parse import quote
 
 from i18n import idioma_actual, tr
 
 _DOC_EN = """
-TikTok Scraper — keyword search
+TikTok Scraper — keyword search or TikTok account scraping
 Session: cookies exported from your real Chrome (no bot detection)
 
 ────────────────────────────────────────────────────────────
@@ -60,6 +63,8 @@ NORMAL SEARCH (after logging in):
     python Scraper.py "viral dance"
     python Scraper.py "gaming" --limit 50
     python Scraper.py "recipes" --output recipes.json
+    python Scraper.py --account @user
+    python Scraper.py --account https://www.tiktok.com/@user --output Data/@user.json
     python Scraper.py --check-login
 ────────────────────────────────────────────────────────────
 """
@@ -266,7 +271,12 @@ from login_helper import (
     limpiar_bloqueo_perfil,
     ruta_chromium_playwright,
 )
-from config_runtime import locale_sistema, zona_horaria_sistema
+from config_runtime import (
+    locale_sistema,
+    normalizar_cuenta,
+    normalizar_modo,
+    zona_horaria_sistema,
+)
 
 def do_login():
     """
@@ -399,7 +409,10 @@ def do_login():
 
     print()
     print(tr("  Ahora puedes usar el scraper:", "  You can now use the scraper:"))
-    print(tr('  python Scraper.py "tu búsqueda"\n', '  python Scraper.py "your search"\n'))
+    print(tr('  python Scraper.py "tu búsqueda"',
+             '  python Scraper.py "your search"'))
+    print(tr('  python Scraper.py --cuenta @usuario\n',
+             '  python Scraper.py --account @user\n'))
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -453,23 +466,63 @@ def extract_from_next_data(page) -> list[dict]:
         return []
 
 
-def setup_network_intercept(page) -> list:
-    """
-    Intercepta las respuestas de la API interna de búsqueda de TikTok.
+def extract_profile_ssr(page) -> list[dict]:
+    """Lee los vídeos iniciales del perfil desde el JSON SSR de TikTok."""
+    try:
+        raw = page.evaluate("""
+            () => { const el = document.getElementById('__UNIVERSAL_DATA_FOR_REHYDRATION__');
+                    return el ? el.textContent : null; }
+        """)
+        if not raw:
+            return []
+        data = json.loads(raw)
+        scope = data.get("__DEFAULT_SCOPE__") if isinstance(data, dict) else None
+        if not isinstance(scope, dict):
+            return []
+        detalle = scope.get("webapp.user-detail") or {}
+        if not isinstance(detalle, dict):
+            return []
+        items = detalle.get("itemList") or detalle.get("item_list") or []
+        return items if isinstance(items, list) else []
+    except Exception as e:
+        log.debug(f"SSR perfil: {e}")
+        return []
 
-    TikTok devuelve, en el mismo endpoint de búsqueda, una MEZCLA de tipos
-    de contenido (vídeos, sugerencias de usuario, "related searches",
-    anuncios, etc). Cada ítem trae un campo 'type' (o lo trae anidado en
-    item_list) que identificamos para quedarnos solo con los vídeos reales.
+
+def url_busqueda(keyword: str) -> str:
+    return f"https://www.tiktok.com/search?q={quote(keyword, safe='')}&type=video"
+
+
+def url_perfil(cuenta: str) -> str:
+    canon = normalizar_cuenta(cuenta)
+    if not canon:
+        raise ValueError(f"Cuenta no válida: {cuenta!r}")
+    return f"https://www.tiktok.com/{canon}"
+
+
+def setup_network_intercept(page, modo: str = "keyword",
+                            cuenta: str | None = None) -> list:
+    """
+    Intercepta las respuestas de la API interna de TikTok.
+
+    - Modo keyword: búsqueda (/api/search/...), que mezcla vídeos con
+      sugerencias de usuario, "related searches", anuncios, etc.
+    - Modo cuenta: publicaciones del perfil (/api/post/item_list/).
+
+    Cada ítem capturado se normaliza después con normalize_api_item.
     """
     captured = []
     stats = {"responses": 0, "raw_items": 0, "non_video_skipped": 0}
+    es_cuenta = modo == "cuenta"
+    cuenta_limpia = (cuenta or "").lstrip("@").lower()
 
     def _is_video_item(it: dict) -> bool:
         """Determina si un ítem crudo de la API es realmente un vídeo."""
         if not isinstance(it, dict):
             return False
         v = it.get("item", it)
+        if not isinstance(v, dict):
+            return False
         # Un vídeo real siempre trae id/aweme_id + el bloque 'video'
         has_id    = bool(v.get("id") or v.get("aweme_id"))
         has_video = bool(v.get("video"))
@@ -482,33 +535,61 @@ def setup_network_intercept(page) -> list:
                 return False
         return has_id and has_video
 
+    def _es_de_la_cuenta(it: dict) -> bool:
+        """En modo cuenta descarta vídeos de otros autores si los hubiera."""
+        if not es_cuenta:
+            return True
+        v = it.get("item", it) if isinstance(it, dict) else None
+        author = v.get("author") if isinstance(v, dict) else None
+        if not isinstance(author, dict):
+            return True
+        uid = (author.get("uniqueId") or author.get("unique_id") or "").lstrip("@").lower()
+        return not uid or not cuenta_limpia or uid == cuenta_limpia
+
     def on_response(response):
         try:
             url = response.url
-            # Ampliar el matching: TikTok usa varias rutas para resultados
-            # de búsqueda y su paginación (general/full, item_list, etc.)
-            is_search_endpoint = any(p in url for p in (
-                "api/search/general/full",
-                "api/search/item",
-                "api/search/general",
-                "api/recommend",
-                "/search/general",
-            ))
-            if not is_search_endpoint or response.status != 200:
+            if es_cuenta:
+                is_endpoint = "/api/post/item_list" in url
+            else:
+                # TikTok usa varias rutas para resultados de búsqueda y su
+                # paginación (general/full, item_list, etc.)
+                is_endpoint = any(p in url for p in (
+                    "api/search/general/full",
+                    "api/search/item",
+                    "api/search/general",
+                    "api/recommend",
+                    "/search/general",
+                ))
+            if not is_endpoint or response.status != 200:
                 return
 
             body = response.json()
             if not isinstance(body, dict):
                 return
 
-            raw_items = (
-                body.get("data")
-                or body.get("item_list")
-                or body.get("aweme_list")
-                or []
-            )
-            if not raw_items:
+            if es_cuenta:
+                raw_items = (
+                    body.get("itemList")
+                    or body.get("item_list")
+                    or body.get("aweme_list")
+                    or body.get("data")
+                    or []
+                )
+            else:
+                raw_items = (
+                    body.get("data")
+                    or body.get("item_list")
+                    or body.get("aweme_list")
+                    or []
+                )
+            if not isinstance(raw_items, list) or not raw_items:
                 return
+
+            if es_cuenta:
+                raw_items = [it for it in raw_items if _es_de_la_cuenta(it)]
+                if not raw_items:
+                    return
 
             stats["responses"] += 1
             stats["raw_items"] += len(raw_items)
@@ -519,12 +600,13 @@ def setup_network_intercept(page) -> list:
 
             if video_items:
                 captured.extend(video_items)
+                nombre = url.split("?")[0].rstrip("/").split("/")[-1]
                 if idioma_actual() == "es":
-                    msg = f"  ↳ Red [{url.split('?')[0].split('/')[-1]}]: +{len(video_items)} vídeos"
+                    msg = f"  ↳ Red [{nombre}]: +{len(video_items)} vídeos"
                     if skipped:
                         msg += f"  ({skipped} no-vídeo descartados)"
                 else:
-                    msg = f"  ↳ Net [{url.split('?')[0].split('/')[-1]}]: +{len(video_items)} videos"
+                    msg = f"  ↳ Net [{nombre}]: +{len(video_items)} videos"
                     if skipped:
                         msg += f"  ({skipped} non-video skipped)"
                 msg += f"  | buffer: {len(captured)}"
@@ -537,10 +619,27 @@ def setup_network_intercept(page) -> list:
     return captured
 
 
-def scrape_from_dom(page, limit: int) -> list[dict]:
+def scrape_from_dom(page, limit: int, modo: str = "keyword",
+                    cuenta: str | None = None) -> list[dict]:
     results, seen_ids = [], set()
-    for sel in ['div[data-e2e="search_video-item"]', 'div[class*="DivItemContainerV2"]',
-                'div[class*="search-item-container"]', 'article[data-e2e]']:
+    es_cuenta = modo == "cuenta"
+    if es_cuenta:
+        selectors = [
+            '[data-e2e="user-post-item"]',
+            '[data-e2e="user-post-item-list"] > div',
+            'div[class*="DivItemContainerV2"]',
+            'article[data-e2e]',
+        ]
+        sel_desc = '[data-e2e="user-post-item-desc"], [class*="SpanText"]'
+    else:
+        selectors = [
+            'div[data-e2e="search_video-item"]',
+            'div[class*="DivItemContainerV2"]',
+            'div[class*="search-item-container"]',
+            'article[data-e2e]',
+        ]
+        sel_desc = '[data-e2e="search-card-desc"],[class*="SpanText"]'
+    for sel in selectors:
         count = page.locator(sel).count()
         if count > 0:
             log.info(tr(f"Selector DOM: {sel!r} ({count} tarjetas)",
@@ -559,14 +658,20 @@ def scrape_from_dom(page, limit: int) -> list[dict]:
                         continue
                     seen_ids.add(vid_id)
                     full_url = href if href.startswith("http") else f"https://www.tiktok.com{href}"
-                    desc_el = card.locator('[data-e2e="search-card-desc"],[class*="SpanText"]').first
+                    desc_el = card.locator(sel_desc).first
                     desc = desc_el.inner_text().strip() if desc_el.count() else ""
+                    if not desc:
+                        img = card.locator("img[alt]").first
+                        if img.count():
+                            desc = (img.get_attribute("alt") or "").strip()
                     author_el = card.locator('a[href*="/@"]').first
                     creator = ""
                     if author_el.count():
                         raw_a = author_el.get_attribute("href") or ""
                         m2 = re.search(r"/@([\w.]+)", raw_a)
                         creator = f"@{m2.group(1)}" if m2 else ""
+                    if not creator and es_cuenta and cuenta:
+                        creator = cuenta if cuenta.startswith("@") else f"@{cuenta}"
                     results.append({
                         "id": vid_id, "url": full_url,
                         "title": desc[:120] or tr("Sin título", "Untitled"),
@@ -582,9 +687,11 @@ def scrape_from_dom(page, limit: int) -> list[dict]:
     return results
 
 
-def normalize_api_item(item: dict) -> dict | None:
+def normalize_api_item(item: dict, default_creator: str | None = None) -> dict | None:
     try:
         v = item.get("item", item)
+        if not isinstance(v, dict):
+            return None
         vid_id = str(v.get("id") or v.get("aweme_id") or "")
         if not vid_id:
             return None
@@ -598,6 +705,8 @@ def normalize_api_item(item: dict) -> dict | None:
         except Exception:
             pub = ""
         cname = author.get("uniqueId") or author.get("unique_id") or ""
+        if not cname and default_creator:
+            cname = (normalizar_cuenta(default_creator) or default_creator).lstrip("@")
         if cname and not cname.startswith("@"):
             cname = f"@{cname}"
         def n(k1, k2): return _fmt(stats.get(k1) or stats.get(k2))
@@ -629,9 +738,23 @@ def _fmt(n):
 #  SCRAPER PRINCIPAL
 # ══════════════════════════════════════════════════════════════════════════════
 
-def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
-    log.info(tr(f"Búsqueda: {keyword!r}  |  límite: {limit}",
-                f"Search: {keyword!r}  |  limit: {limit}"))
+def scrape(objetivo: str, limit: int, headed: bool,
+           modo: str = "keyword") -> list[dict]:
+    modo = normalizar_modo(modo)
+    es_cuenta = modo == "cuenta"
+    if es_cuenta:
+        cuenta = normalizar_cuenta(objetivo)
+        if not cuenta:
+            raise ValueError(tr(f"Cuenta no válida: {objetivo!r}",
+                                f"Invalid account: {objetivo!r}"))
+        objetivo = cuenta
+        log.info(tr(f"Cuenta: {objetivo!r}  |  límite: {limit}",
+                    f"Account: {objetivo!r}  |  limit: {limit}"))
+        contexto = tr(f"Cuenta: '{objetivo}'", f"Account: '{objetivo}'")
+    else:
+        log.info(tr(f"Búsqueda: {objetivo!r}  |  límite: {limit}",
+                    f"Search: {objetivo!r}  |  limit: {limit}"))
+        contexto = tr(f"Búsqueda: '{objetivo}'", f"Search: '{objetivo}'")
 
     info = cookies_info()
     if not info.get("exists"):
@@ -643,13 +766,14 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
         msg = tr("Cookies sin sesión activa. Considera: python Scraper.py --login",
                  "Cookies with no active session. Consider: python Scraper.py --login")
         log.warning(msg)
-        notificar_error_general(msg, tr(f"Búsqueda: '{keyword}'", f"Search: '{keyword}'"), fuente=FUENTE)
+        notificar_error_general(msg, contexto, fuente=FUENTE)
     else:
         log.info(tr(f"Sesión detectada (expira: {info.get('expires','?')})",
                     f"Session detected (expires: {info.get('expires','?')})"))
 
     results, seen_ids = [], set()
     ua = random.choice(USER_AGENTS)
+    default_creator = objetivo if es_cuenta else None
 
     with sync_playwright() as p:
         browser = p.chromium.launch(
@@ -683,7 +807,7 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
         if STEALTH_AVAILABLE:
             stealth_sync(page)
 
-        api_buffer = setup_network_intercept(page)
+        api_buffer = setup_network_intercept(page, modo=modo, cuenta=default_creator)
 
         # Cargar TikTok con las cookies ya inyectadas
         log.info(tr("Abriendo TikTok...", "Opening TikTok..."))
@@ -710,21 +834,42 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
             except Exception:
                 pass
 
-        # Navegar a la búsqueda
-        search_url = f"https://www.tiktok.com/search?q={keyword.replace(' ','%20')}&type=video"
-        log.info(tr(f"Buscando: {search_url}", f"Searching: {search_url}"))
-        try:
-            page.goto(search_url, wait_until="networkidle", timeout=35_000)
-        except PWTimeout:
+        # Navegar a la búsqueda o al perfil
+        if es_cuenta:
+            destino = url_perfil(objetivo)
+            log.info(tr(f"Abriendo perfil: {destino}", f"Opening profile: {destino}"))
+            error_carga = tr("No se pudo cargar el perfil", "Could not load the profile")
+        else:
+            destino = url_busqueda(objetivo)
+            log.info(tr(f"Buscando: {destino}", f"Searching: {destino}"))
+            error_carga = tr("No se pudo cargar la búsqueda", "Could not load the search")
+
+        if es_cuenta:
             try:
-                page.wait_for_load_state("domcontentloaded", timeout=15_000)
+                page.goto(destino, wait_until="domcontentloaded", timeout=35_000)
             except PWTimeout:
-                log.error(tr("No se pudo cargar la búsqueda", "Could not load the search"))
-                notificar_error_general(
-                    tr("No se pudo cargar la búsqueda", "Could not load the search"),
-                    tr(f"Búsqueda: '{keyword}'", f"Search: '{keyword}'"), fuente=FUENTE)
+                log.error(error_carga)
+                notificar_error_general(error_carga, contexto, fuente=FUENTE)
                 browser.close()
                 return []
+            try:
+                page.wait_for_selector(
+                    '[data-e2e="user-post-item"], [data-e2e="user-post-item-list"]',
+                    timeout=10_000,
+                )
+            except PWTimeout:
+                pass
+        else:
+            try:
+                page.goto(destino, wait_until="networkidle", timeout=35_000)
+            except PWTimeout:
+                try:
+                    page.wait_for_load_state("domcontentloaded", timeout=15_000)
+                except PWTimeout:
+                    log.error(error_carga)
+                    notificar_error_general(error_carga, contexto, fuente=FUENTE)
+                    browser.close()
+                    return []
 
         time.sleep(random.uniform(2.5, 4))
         save_cookies(context)  # guardar tokens frescos
@@ -735,7 +880,7 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
             for raw in list(api_buffer):
                 if len(results) >= limit:
                     break
-                norm = normalize_api_item(raw)
+                norm = normalize_api_item(raw, default_creator=default_creator)
                 if norm and norm["id"] not in seen_ids:
                     seen_ids.add(norm["id"])
                     results.append(norm)
@@ -744,10 +889,12 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
             return added
 
         # ── Extracción inicial ────────────────────────────────────────────
-        for item in extract_from_next_data(page):
+        items_iniciales = (extract_profile_ssr(page) if es_cuenta
+                           else extract_from_next_data(page))
+        for item in items_iniciales:
             if len(results) >= limit:
                 break
-            norm = normalize_api_item(item)
+            norm = normalize_api_item(item, default_creator=default_creator)
             if norm and norm["id"] not in seen_ids:
                 seen_ids.add(norm["id"])
                 results.append(norm)
@@ -771,14 +918,22 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
         #   4. Repetir desde el nuevo último item.
         #
         # Selectores conocidos de TikTok Search (probados 2024-2025):
-        CARD_SELECTORS = [
-            '[data-e2e="search_video-item"]',
-            '[class*="DivItemContainerV2"]',
-            '[class*="search-item-container"]',
-            'article[data-e2e]',
-            '[class*="VideoFeedV2"] > div',
-            '[class*="DivSearchResultContainer"] > div',
-        ]
+        if es_cuenta:
+            CARD_SELECTORS = [
+                '[data-e2e="user-post-item"]',
+                '[data-e2e="user-post-item-list"] > div',
+                '[class*="DivItemContainerV2"]',
+                'article[data-e2e]',
+            ]
+        else:
+            CARD_SELECTORS = [
+                '[data-e2e="search_video-item"]',
+                '[class*="DivItemContainerV2"]',
+                '[class*="search-item-container"]',
+                'article[data-e2e]',
+                '[class*="VideoFeedV2"] > div',
+                '[class*="DivSearchResultContainer"] > div',
+            ]
 
         def find_last_card():
             """Devuelve el índice del último card visible o None."""
@@ -883,7 +1038,10 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
         if not results:
             log.info(tr("Red no capturó nada. Usando extracción DOM como fallback...",
                         "Network captured nothing. Using DOM extraction as fallback..."))
-            results = scrape_from_dom(page, limit)
+            results = scrape_from_dom(page, limit, modo=modo, cuenta=default_creator)
+            if not results and es_cuenta:
+                log.info(tr("Comprueba que la cuenta existe, es pública y tiene vídeos.",
+                            "Check that the account exists, is public and has videos."))
 
         save_cookies(context)
         browser.close()
@@ -898,7 +1056,8 @@ def scrape(keyword: str, limit: int, headed: bool) -> list[dict]:
 #  GUARDAR RESULTADOS
 # ══════════════════════════════════════════════════════════════════════════════
 
-def save_results(videos: list[dict], output_path: str, keyword: str):
+def save_results(videos: list[dict], output_path: str, objetivo: str,
+                 modo: str = "keyword"):
     """
     Fusiona los vídeos nuevos con el archivo existente.
 
@@ -914,6 +1073,7 @@ def save_results(videos: list[dict], output_path: str, keyword: str):
     sobreescribe 'seen': si ya era True (clasificado), lo respeta.
     """
     path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
     existing = []
     if path.exists():
         try:
@@ -947,7 +1107,10 @@ def save_results(videos: list[dict], output_path: str, keyword: str):
     skipped   = len(videos) - len(new_videos)
 
     print("\n" + "═" * 54)
-    print(tr(f"  Búsqueda:    {keyword!r}", f"  Search:      {keyword!r}"))
+    if modo == "cuenta":
+        print(tr(f"  Cuenta:      {objetivo!r}", f"  Account:     {objetivo!r}"))
+    else:
+        print(tr(f"  Búsqueda:    {objetivo!r}", f"  Search:      {objetivo!r}"))
     print(tr(f"  Nuevos:      {len(new_videos)}   (ignorados por duplicado: {skipped})",
              f"  New:         {len(new_videos)}   (duplicates ignored: {skipped})"))
     print("  ─────────────────────────────────────────")
@@ -974,28 +1137,38 @@ def main():
 Ejemplos:
   python Scraper.py --login               # login con Chrome real (una sola vez)
   python Scraper.py --check-login         # ver estado de la sesión
-  python Scraper.py "baile viral"         # búsqueda
+  python Scraper.py "baile viral"         # búsqueda por palabra clave
   python Scraper.py "gaming" --limit 50
   python Scraper.py "recetas" --output cocina.json --headed
+  python Scraper.py --cuenta @usuario     # vídeos de una cuenta de TikTok
+  python Scraper.py --cuenta https://www.tiktok.com/@usuario --limit 20
         """, """
 Examples:
   python Scraper.py --login               # log in with real Chrome (once)
   python Scraper.py --check-login         # check session status
-  python Scraper.py "viral dance"         # search
+  python Scraper.py "viral dance"         # keyword search
   python Scraper.py "gaming" --limit 50
   python Scraper.py "recipes" --output recipes.json --headed
+  python Scraper.py --account @user       # videos from a TikTok account
+  python Scraper.py --account https://www.tiktok.com/@user --limit 20
         """),
     )
     parser.add_argument("keyword", nargs="?",
                         help=tr("Palabra o frase de búsqueda", "Search word or phrase"))
+    parser.add_argument("--cuenta", "--account", dest="cuenta", metavar="USUARIO",
+                        help=tr("Cuenta de TikTok (@usuario o URL del perfil)",
+                                "TikTok account (@user or profile URL)"))
     parser.add_argument("--login",       action="store_true",
                         help=tr("Iniciar sesión con Chrome real", "Log in with real Chrome"))
     parser.add_argument("--check-login", action="store_true",
                         help=tr("Ver estado de la sesión guardada", "Show saved session status"))
     parser.add_argument("--limit",  "-l", type=int,  default=30,
                         help=tr("Máximo de vídeos (default: 30)", "Maximum videos (default: 30)"))
-    parser.add_argument("--output", "-o", default="tiktok_videos.json",
-                        help=tr("Archivo de salida", "Output file"))
+    parser.add_argument("--output", "-o", default=None,
+                        help=tr("Archivo de salida (por defecto: tiktok_videos.json "
+                                "o Data/@cuenta.json)",
+                                "Output file (default: tiktok_videos.json "
+                                "or Data/@account.json)"))
     parser.add_argument("--headed",       action="store_true",
                         help=tr("Mostrar navegador durante el scraping", "Show browser while scraping"))
     args = parser.parse_args()
@@ -1008,32 +1181,65 @@ Examples:
         do_check_login()
         return
 
-    if not args.keyword:
+    if args.keyword and args.cuenta:
         parser.print_help()
-        print(tr("\nError: indica una palabra clave o usa --login",
-                 "\nError: specify a keyword or use --login"))
+        print(tr("\nError: indica una palabra clave o --cuenta, no ambas.",
+                 "\nError: specify a keyword or --account, not both."))
         sys.exit(1)
+
+    if args.cuenta:
+        modo = "cuenta"
+        objetivo = normalizar_cuenta(args.cuenta)
+        if not objetivo:
+            print(tr(f"\nError: cuenta de TikTok no válida: {args.cuenta!r}",
+                     f"\nError: invalid TikTok account: {args.cuenta!r}"))
+            print(tr("Usa @usuario, usuario o la URL del perfil.",
+                     "Use @user, user or the profile URL."))
+            sys.exit(1)
+    elif args.keyword:
+        modo = "keyword"
+        objetivo = args.keyword
+    else:
+        parser.print_help()
+        print(tr("\nError: indica una palabra clave, --cuenta o usa --login",
+                 "\nError: specify a keyword, --account or use --login"))
+        sys.exit(1)
+
+    if args.output is None:
+        if modo == "cuenta":
+            output = str(Path("Data") / f"{objetivo}.json")
+        else:
+            output = "tiktok_videos.json"
+    else:
+        output = args.output
+
+    if modo == "cuenta":
+        contexto = tr(f"Cuenta: '{objetivo}'", f"Account: '{objetivo}'")
+    else:
+        contexto = tr(f"Búsqueda: '{objetivo}'", f"Search: '{objetivo}'")
 
     limpiar_errores()
     try:
-        videos = scrape(keyword=args.keyword, limit=args.limit, headed=args.headed)
+        videos = scrape(objetivo=objetivo, limit=args.limit,
+                        headed=args.headed, modo=modo)
     except Exception as e:
-        log.exception(tr(f"Error inesperado durante el scraping de '{args.keyword}'",
-                         f"Unexpected error while scraping '{args.keyword}'"))
-        notificar_error_general(str(e), tr(f"Búsqueda: '{args.keyword}'",
-                                           f"Search: '{args.keyword}'"), fuente=FUENTE)
+        log.exception(tr(f"Error inesperado durante el scraping de '{objetivo}'",
+                         f"Unexpected error while scraping '{objetivo}'"))
+        notificar_error_general(str(e), contexto, fuente=FUENTE)
         enviar_todos_los_errores()
         sys.exit(1)
 
     if videos:
-        save_results(videos, args.output, args.keyword)
+        save_results(videos, output, objetivo, modo=modo)
     else:
-        msg = tr("Sin resultados. Si el problema persiste: python Scraper.py --login",
-                 "No results. If the problem persists: python Scraper.py --login")
+        if modo == "cuenta":
+            msg = tr("Sin resultados. Comprueba que la cuenta existe, es pública y tiene vídeos.",
+                     "No results. Check that the account exists, is public and has videos.")
+        else:
+            msg = tr("Sin resultados. Si el problema persiste: python Scraper.py --login",
+                     "No results. If the problem persists: python Scraper.py --login")
         log.error(msg)
-        notificar_error_general(
-            msg, tr(f"Búsqueda: '{args.keyword}'", f"Search: '{args.keyword}'"), fuente=FUENTE
-        )
+        notificar_error_general(msg, contexto, fuente=FUENTE)
         enviar_todos_los_errores()
         sys.exit(1)
 

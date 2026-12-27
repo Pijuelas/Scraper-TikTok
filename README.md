@@ -4,10 +4,11 @@
 
 **Idioma / Language:** Español · [English](README.en.md)
 
-Pipeline que busca vídeos de TikTok por palabra clave, los deja disponibles
-para curarlos a mano en una web sencilla, descarga los aprobados y los sube
-(con programación automática) a YouTube. Pensado para ejecutarse de forma
-desatendida en una Raspberry Pi o en cualquier Linux mediante timers de systemd.
+Pipeline que busca vídeos de TikTok por palabra clave o por cuenta de TikTok,
+los deja disponibles para curarlos a mano en una web sencilla, descarga los
+aprobados y los sube (con programación automática) a YouTube. Pensado para
+ejecutarse de forma desatendida en una Raspberry Pi o en cualquier Linux
+mediante timers de systemd.
 
 La instalación es **nativa** con Python y `venv`: **no necesitas Docker ni
 contenedores**. Si alguien prefiere usar Docker, puede montarlo como extra por
@@ -19,14 +20,15 @@ pendientes.
 
 ```
 Scraper.py  →  Curación web (server.py)  →  Downloader.py  →  subir_youtube.py
- (busca)        (tú apruebas/rechazas)        (yt-dlp)        (Playwright → YouTube Studio)
+(keyword/cuenta) (tú apruebas/rechazas)       (yt-dlp)        (Playwright → YouTube Studio)
 ```
 
 > **Estado del repositorio.** Incluye el código, la estructura de carpetas y
 > las plantillas de parámetros, **pero nunca** cookies, tokens, perfiles de
 > navegador, vídeos MP4 ni datos personales. Los archivos `Data/<Keyword>.json`,
-> `Data/Parametros/config.json` y `Data/Parametros/upload_schedule.json` se
-> generan al usar la aplicación y están ignorados por Git. Para instalar:
+> `Data/@<cuenta>.json`, `Data/Parametros/config.json` y
+> `Data/Parametros/upload_schedule.json` se generan al usar la aplicación y
+> están ignorados por Git. Para instalar:
 > clona el repositorio, crea el `venv`, instala `requirements.txt` y ejecuta
 > `./setup` para configurar el sistema e iniciar sesión en TikTok y YouTube.
 
@@ -90,7 +92,7 @@ Scraper-TikTok/
 ├── config_runtime.py        # Carga Data/Parametros/config.json con valores por defecto
 ├── i18n.py                  # Detección de idioma y traducción ES/EN (consola, setup y errores)
 ├── login_helper.py          # Login con pantalla y login remoto web/headless
-├── Scraper.py               # Busca vídeos en TikTok por keyword
+├── Scraper.py               # Busca vídeos en TikTok por keyword o por cuenta
 ├── Downloader.py            # Descarga con yt-dlp los aprobados en la web
 ├── subir_youtube.py         # Sube/programa en YouTube los descargados
 ├── Podador.py               # Poda los JSON de vídeos ya terminados
@@ -107,7 +109,8 @@ Scraper-TikTok/
 │   │   ├── errores.json            # Plantillas de mensajes de error
 │   │   ├── config.json             # Configuración central (generada por ./setup; ignorada)
 │   │   └── upload_schedule.json    # Cola de subidas (generada por el uploader; ignorada)
-│   ├── <Keyword>.json              # Estado de curación (generado al buscar; ignorado)
+│   ├── <Keyword>.json              # Estado de curación por keyword (ignorado)
+│   ├── @<cuenta>.json              # Estado de curación por cuenta (ignorado)
 │   └── backups/                    # Backups automáticos (ignorados)
 ├── Videos/                  # MP4 por keyword (ignorados)
 └── logs/subidas/            # Logs del uploader (ignorados)
@@ -140,8 +143,14 @@ automáticamente el login de TikTok y YouTube si sus sesiones no están activas
 
 | Opción | Qué significa | Por defecto |
 |---|---|---|
-| **Keywords** | Temas o palabras clave a buscar en TikTok, separados por comas. Cada keyword genera/actualiza su propio `Data/<Keyword>.json`. No hay ejemplos predefinidos: el asistente pide los temas que te interesen. | sin valor (obligatorio al configurar) |
-| **Vídeos por búsqueda** | Cuántos vídeos se guardan de cada keyword (1–500). | `10` |
+| **Modo** | `keyword` (buscar por temas) o `cuenta` (vídeos publicados por un perfil de TikTok). El asistente pregunta primero qué modo usar. | `keyword` |
+| **Keywords** | Temas o palabras clave a buscar en TikTok, separados por comas. Cada keyword genera/actualiza su propio `Data/<Keyword>.json`. Solo se piden en modo `keyword`; al cambiar a modo `cuenta` se conservan. No hay ejemplos predefinidos: el asistente pide los temas que te interesen. | sin valor (obligatorio en modo `keyword`) |
+| **Cuentas** | Perfiles de TikTok (`@usuario`, `usuario` o URL `https://www.tiktok.com/@usuario`), separados por comas. Cada cuenta genera/actualiza su propio `Data/@usuario.json`. Solo se piden en modo `cuenta`; al cambiar a modo `keyword` se conservan. | sin valor (obligatorio en modo `cuenta`) |
+| **Vídeos por búsqueda / cuenta** | Cuántos vídeos se guardan de cada keyword o cuenta (1–500). | `10` |
+
+Los JSON de cuenta (`Data/@usuario.json`) se tratan igual que los de keyword en
+la web de curación, `Downloader.py`, `subir_youtube.py` y `Podador.py`: no hay
+que configurar nada adicional.
 
 ### 3.2 Subidas a YouTube
 
@@ -219,7 +228,8 @@ datos (`bot_token` y `chat_id`) se guardan en
 `Data/Parametros/config.json` es la configuración central y la leen los propios
 scripts del proyecto:
 
-- `run_scraper.sh` toma las keywords y los vídeos por búsqueda.
+- `run_scraper.sh` toma el modo, la lista activa (keywords o cuentas) y los
+  vídeos por búsqueda o cuenta.
 - `run_uploader.sh` y `subir_youtube.py` toman el cupo semanal, la rejilla y
   todos los límites.
 - `Downloader.py` toma los intentos de descarga.
@@ -310,6 +320,9 @@ se envía ningún aviso y queda un warning en el log.
 
 # Scraper: busca "gaming" (o la keyword que quieras) y guarda en Data/gaming.json
 venv/bin/python Scraper.py "gaming" --limit 10 --output Data/gaming.json
+
+# Scraper por cuenta: guarda en Data/@usuario.json (mismo formato que los demás)
+venv/bin/python Scraper.py --cuenta @usuario --limit 10
 
 # Web de curación: usa el puerto configurado (8080 por defecto)
 venv/bin/python server.py
@@ -430,6 +443,10 @@ recurso y no se busca como subcadena.
   intérprete en uso; no hace falta activar el venv).
 - **`Sesión caducada` / `Sin cookies`** → repite `./setup --relogin` o el login
   manual de la sección 4.1.
+- **Sin resultados al scrapear una cuenta** → comprueba que la cuenta existe,
+  es pública y tiene vídeos, y que `@usuario` está bien escrito. Prueba con
+  `--headed` para ver el navegador o revisa los logs; TikTok puede cambiar su
+  HTML o mostrar un muro de login.
 - **El login remoto no carga en el móvil** → comprueba que el móvil está en la
   misma red Wi-Fi/LAN, que el puerto `8765` no está bloqueado por el firewall
   del servidor y usa la URL completa con `?token=...`. Si no hay acceso directo,
@@ -462,6 +479,7 @@ bash -n run_scraper.sh run_downloader.sh run_uploader.sh
 node --check ui_i18n.js
 python3 -m json.tool Data/Parametros/errores.json > /dev/null
 python3 setup --show
+python3 -m unittest discover -s tests -v
 ```
 
 ## 12. Idioma (ES/EN)

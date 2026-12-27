@@ -8,7 +8,9 @@ claves. Lo usan tanto los scripts del pipeline como el asistente 'setup'.
 Uso desde línea de comandos:
   python config_runtime.py                     # JSON completo
   python config_runtime.py --get seccion.clave # un valor (p. ej. uploader.horizonte_dias)
+  python config_runtime.py --modo              # keyword o cuenta
   python config_runtime.py --keywords          # una keyword por línea
+  python config_runtime.py --cuentas           # una cuenta (@usuario) por línea
 """
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from i18n import tr
 
@@ -29,8 +32,12 @@ CONFIG_FILE = BASE_DIR / "Data" / "Parametros" / "config.json"
 # preferible empezar despacio y subir el ritmo más adelante si todo va bien.
 DEFAULTS = {
     "scraper": {
-        # Sin valores de ejemplo: el asistente ./setup pide al usuario sus temas.
+        # Origen del scraping: "keyword" (búsqueda por tema) o "cuenta" (perfil).
+        # Sin valores de ejemplo: el asistente ./setup pide al usuario sus temas
+        # o cuentas.
+        "modo": "keyword",
         "keywords": [],
+        "cuentas": [],
         "videos_por_busqueda": 10,
     },
     "uploader": {
@@ -123,6 +130,75 @@ def zona_horaria_sistema() -> str:
     return "UTC"
 
 
+def normalizar_modo(modo) -> str:
+    """Devuelve 'keyword' o 'cuenta' a partir de un valor de configuración."""
+    if isinstance(modo, str):
+        valor = modo.strip().lower().replace("-", "_")
+        if valor in ("cuenta", "cuentas", "account", "accounts", "perfil",
+                     "profile", "usuario", "usuarios", "user", "users"):
+            return "cuenta"
+        if valor in ("keyword", "keywords", "palabra", "palabras",
+                     "palabra_clave", "palabras_clave", "tema", "temas",
+                     "search", "busqueda", "búsqueda"):
+            return "keyword"
+    return "keyword"
+
+
+def normalizar_cuenta(valor) -> str | None:
+    """Convierte un usuario, @usuario o URL de perfil en '@usuario' minúscula.
+
+    Devuelve None si el valor no parece una cuenta de TikTok válida.
+    """
+    if not isinstance(valor, str):
+        return None
+    texto = valor.strip().strip("\"'").strip()
+    if not texto:
+        return None
+
+    es_url = "://" in texto or texto.lower().startswith(
+        ("tiktok.com", "www.tiktok.com", "m.tiktok.com")
+    )
+    if es_url:
+        try:
+            parsed = urlparse(texto if "://" in texto else f"https://{texto}")
+            host = (parsed.hostname or "").lower()
+        except ValueError:
+            return None
+        if host != "tiktok.com" and not host.endswith(".tiktok.com"):
+            return None
+        ruta = unquote(parsed.path or "")
+        m = re.search(r"/@([^/?#]+)", ruta)
+        if not m:
+            return None
+        handle = m.group(1)
+    else:
+        handle = unquote(texto)
+        if handle.startswith("@"):
+            handle = handle[1:]
+
+    if not re.fullmatch(r"[A-Za-z0-9._]{1,30}", handle):
+        return None
+    if handle.startswith(".") or handle.endswith(".") or ".." in handle:
+        return None
+    return "@" + handle.lower()
+
+
+def normalizar_cuentas(valores) -> list[str]:
+    """Normaliza una lista de cuentas, elimina duplicados y valores inválidos."""
+    if isinstance(valores, str):
+        valores = re.split(r"[,;\n]", valores)
+    if not isinstance(valores, (list, tuple, set)):
+        return []
+    salida: list[str] = []
+    vistas: set[str] = set()
+    for valor in valores:
+        cuenta = normalizar_cuenta(valor)
+        if cuenta and cuenta not in vistas:
+            vistas.add(cuenta)
+            salida.append(cuenta)
+    return salida
+
+
 def _merge(base: dict, override: dict) -> dict:
     result = dict(base)
     if isinstance(override, dict):
@@ -148,7 +224,15 @@ def cargar_config() -> dict:
             datos = {}
     if not isinstance(datos, dict):
         datos = {}
-    return _merge(DEFAULTS, datos)
+    cfg = _merge(DEFAULTS, datos)
+    scraper = cfg.get("scraper")
+    scraper = dict(scraper) if isinstance(scraper, dict) else dict(DEFAULTS["scraper"])
+    cfg["scraper"] = scraper
+    scraper["modo"] = normalizar_modo(scraper.get("modo"))
+    if not isinstance(scraper.get("keywords"), list):
+        scraper["keywords"] = []
+    scraper["cuentas"] = normalizar_cuentas(scraper.get("cuentas"))
+    return cfg
 
 
 def _get(data: dict, ruta: str):
@@ -174,12 +258,17 @@ if __name__ == "__main__":
             sys.exit(1)
         else:
             print(val)
+    elif args[0] == "--modo":
+        print(normalizar_modo(_get(cfg, "scraper.modo")))
     elif args[0] == "--keywords":
         for kw in _get(cfg, "scraper.keywords") or []:
             print(kw)
+    elif args[0] == "--cuentas":
+        for cuenta in normalizar_cuentas(_get(cfg, "scraper.cuentas") or []):
+            print(cuenta)
     else:
         print(tr(
-            "Uso: config_runtime.py [--get seccion.clave | --keywords]",
-            "Usage: config_runtime.py [--get section.key | --keywords]",
+            "Uso: config_runtime.py [--get seccion.clave | --modo | --keywords | --cuentas]",
+            "Usage: config_runtime.py [--get section.key | --modo | --keywords | --cuentas]",
         ), file=sys.stderr)
         sys.exit(2)

@@ -1,5 +1,5 @@
 [Unit]
-Description=TikTok Curator - Scraper (busca vídeos nuevos por keyword)
+Description=TikTok Curator - Scraper (busca vídeos nuevos por keyword o cuenta)
 After=network.target
 
 [Service]
